@@ -224,6 +224,12 @@ test.describe('consumer app', () => {
         scheme === 'light' ? 'var(--mantine-color-gray-6)' : 'var(--mantine-color-dark-2)',
       );
       expect(await borderOf('Default input')).toBe(controlBorder);
+      expect(await borderOf('Disabled input')).toBe(
+        await resolveColor(
+          page,
+          scheme === 'light' ? 'var(--mantine-color-gray-4)' : 'var(--mantine-color-dark-4)',
+        ),
+      );
       expect(await borderOf('Error input')).toBe(
         await resolveColor(page, 'var(--mantine-color-error)'),
       );

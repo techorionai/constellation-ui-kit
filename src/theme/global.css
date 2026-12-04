@@ -28,7 +28,9 @@
     [data-error],
     [data-success],
     :focus,
-    :focus-within
+    :focus-within,
+    :disabled,
+    [data-disabled]
   ) {
   --input-bd: var(--constellation-border-control);
 }

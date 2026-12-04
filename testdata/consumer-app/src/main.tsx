@@ -55,6 +55,7 @@ function TokenCheck() {
       <TextInput label="Default input" />
       <TextInput label="Error input" error="Enter a value." />
       <TextInput label="Focus input" />
+      <TextInput label="Disabled input" disabled />
       <Checkbox label="Checked box" defaultChecked />
     </Stack>
   );
