@@ -27,7 +27,7 @@ export default defineConfig({
       entry: {
         index: resolve(import.meta.dirname, 'src/index.ts'),
         vite: resolve(import.meta.dirname, 'src/vite.ts'),
-        testing: resolve(import.meta.dirname, 'src/testing/index.tsx'),
+        testing: resolve(import.meta.dirname, 'src/testing.ts'),
         'color-scheme': resolve(import.meta.dirname, 'src/color-scheme/color-scheme.js'),
       },
       formats: ['es'],
