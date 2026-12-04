@@ -10,7 +10,7 @@ Each GitHub release has two files:
 Use the tarball URL as the version of the package in `package.json`:
 
 ```json
-"@techorionai/constellation-ui-kit": "https://github.com/techorionai/constellation-ui-kit/releases/download/v0.4.0/techorionai-constellation-ui-kit-0.4.0.tgz"
+"@techorionai/constellation-ui-kit": "https://github.com/techorionai/constellation-ui-kit/releases/download/v0.4.1/techorionai-constellation-ui-kit-0.4.1.tgz"
 ```
 
 A public GitHub release needs no account, no token, and no registry login.
@@ -99,9 +99,14 @@ The kit styles must load after the Mantine styles. The kit styles change the bor
 
 If you use TypeScript, add `/// <reference types="vite/client" />` to a `.d.ts` file. Then TypeScript accepts the style imports.
 
+## Upgrade from v0.4.0
+
+1. Change the tarball URL to `v0.4.1`.
+2. No code change is necessary. The variant text colors of some theme colors become darker in the light scheme or lighter in the dark scheme. Then each variant text has a contrast of 4.5:1 or more. The `filled` background of `blue`, `cyan`, and `teal` becomes darker. See "Variant colors" in [theme.md](theme.md).
+
 ## Upgrade from v0.3.0
 
-1. Change the tarball URL to `v0.4.0`.
+1. Change the tarball URL to `v0.4.0`, or to `v0.4.1` and then do the steps of "Upgrade from v0.4.0".
 2. Import `@mantine/spotlight/styles.css` and `@mantine/nprogress/styles.css` in the sequence of "Style files".
 3. Move `UserMenu` from `headerRight` to the new `userMenu` prop of `AppLayout`. The header height changes from 60px to 48px.
 4. Remove your own `NavigationProgress`. `AppLayout` renders it.
