@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import {
   MantineProvider,
   mergeThemeOverrides,
@@ -9,22 +9,37 @@ import {
 import type { DatesProviderSettings } from '@mantine/dates';
 import { Notifications } from '@mantine/notifications';
 import { constellationTheme } from './theme';
+import { getVariantTable } from './variantTable';
 
 /**
  * Dimmed text and error text must have a contrast of 4.5:1 or more in both color schemes.
  * The error color is the `danger-text` token of guideline section 3.2 (`red.8` and `red.3`).
+ * The variant CSS variables of each theme color get the values of the variant resolver
+ * (guideline section 3.3). Components and app CSS that read these variables get the same values.
  */
-const cssVariablesResolver: CSSVariablesResolver = () => ({
-  variables: {},
-  light: {
+export const constellationCssVariablesResolver: CSSVariablesResolver = (theme) => {
+  const light: Record<string, string> = {
     '--mantine-color-dimmed': 'var(--mantine-color-gray-7)',
     '--mantine-color-error': 'var(--mantine-color-red-8)',
-  },
-  dark: {
+  };
+  const dark: Record<string, string> = {
     '--mantine-color-dimmed': 'var(--mantine-color-dark-1)',
     '--mantine-color-error': 'var(--mantine-color-red-3)',
-  },
-});
+  };
+  const table = getVariantTable(theme, theme.autoContrast);
+  for (const [name, entry] of Object.entries(table)) {
+    for (const [scheme, target] of [
+      ['light', light],
+      ['dark', dark],
+    ] as const) {
+      target[`--mantine-color-${name}-light-color`] = entry.text[scheme];
+      target[`--mantine-color-${name}-outline`] = entry.outline[scheme];
+      target[`--mantine-color-${name}-filled`] = entry.filled[scheme].background;
+      target[`--mantine-color-${name}-filled-hover`] = entry.filled[scheme].hover;
+    }
+  }
+  return { variables: {}, light, dark };
+};
 
 /** The position of the notifications (guideline section 10.2). */
 export const NOTIFICATIONS_POSITION = 'top-right';
@@ -57,12 +72,16 @@ export function ConstellationProvider({
   theme,
   env = 'default',
 }: ConstellationProviderProps) {
-  const merged = theme ? mergeThemeOverrides(constellationTheme, theme) : constellationTheme;
+  // The same theme object between renders, so the variant table is calculated one time (D6).
+  const merged = useMemo(
+    () => (theme ? mergeThemeOverrides(constellationTheme, theme) : constellationTheme),
+    [theme],
+  );
   return (
     <MantineProvider
       theme={merged}
       defaultColorScheme="auto"
-      cssVariablesResolver={cssVariablesResolver}
+      cssVariablesResolver={constellationCssVariablesResolver}
       env={env}
     >
       <Notifications position={NOTIFICATIONS_POSITION} limit={NOTIFICATIONS_LIMIT} />
