@@ -7,6 +7,7 @@ import {
   refreshTokens,
   revokeRefreshToken,
   revokeWithBeacon,
+  SubjectChangedError,
   type ClientConfig,
   type TokenSet,
 } from './client';
@@ -44,7 +45,7 @@ export class AuthController {
   private readonly redirectPath: string;
   private navigateTo: (path: string) => void;
   private redirectTo: (url: string) => void;
-  private state: AuthState = { status: 'loading', user: null, error: null };
+  private state: AuthState = { status: 'loading', user: null, error: null, scopes: [] };
   private tokens: TokenSet | null = null;
   private readonly listeners = new Set<() => void>();
   private refreshing: Promise<TokenSet> | null = null;
@@ -90,7 +91,7 @@ export class AuthController {
   private clear(): void {
     this.session += 1;
     this.tokens = null;
-    this.setState({ status: 'unauthenticated', user: null, error: null });
+    this.setState({ status: 'unauthenticated', user: null, error: null, scopes: [] });
   }
 
   /** Start the silent login and the tab events. Return a function that stops the events. */
@@ -127,6 +128,7 @@ export class AuthController {
         status: 'error',
         user: null,
         error: error instanceof AuthError ? error : new AuthError('login_failed'),
+        scopes: [],
       });
     }
   }
@@ -177,7 +179,7 @@ export class AuthController {
   logout = async (): Promise<void> => {
     const tokens = this.tokens;
     this.session += 1;
-    this.setState({ status: 'loading', user: null, error: null });
+    this.setState({ status: 'loading', user: null, error: null, scopes: [] });
     this.tokens = null;
     // End session at identity revokes the families too. A failed or slow revoke does not stop it.
     if (tokens?.refreshToken) await this.revokeWithLimit(tokens.refreshToken);
@@ -208,9 +210,19 @@ export class AuthController {
             throw new AuthError('login_required', { description: 'The user logged out.' });
           }
           this.tokens = next;
-          this.setState({ status: 'authenticated', user: next.user, error: null });
+          this.setState({
+            status: 'authenticated',
+            user: next.user,
+            error: null,
+            scopes: next.scopes,
+          });
           return next;
         } catch (error) {
+          // The tokens are not for the current user. Do not keep the old user and scopes.
+          if (error instanceof SubjectChangedError && session === this.session) {
+            this.clear();
+            throw error;
+          }
           if (
             error instanceof AuthError &&
             error.code === 'invalid_grant' &&
@@ -242,7 +254,12 @@ export class AuthController {
     const result = await handleCallback(this.config, url);
     if (result.ok) {
       this.tokens = result.tokens;
-      this.setState({ status: 'authenticated', user: result.tokens.user, error: null });
+      this.setState({
+        status: 'authenticated',
+        user: result.tokens.user,
+        error: null,
+        scopes: result.tokens.scopes,
+      });
       return { kind: 'success', returnTo: result.returnTo };
     }
     // Any error of a silent request means that the tab has no session.
@@ -251,7 +268,7 @@ export class AuthController {
       return { kind: 'unauthenticated', returnTo: result.returnTo };
     }
     this.tokens = null;
-    this.setState({ status: 'error', user: null, error: result.error });
+    this.setState({ status: 'error', user: null, error: result.error, scopes: [] });
     return { kind: 'error', error: result.error, returnTo: result.returnTo };
   }
 
@@ -261,13 +278,17 @@ export class AuthController {
     this.navigateTo(safeReturnPath(returnTo));
   }
 
+  hasScope = (scope: string): boolean =>
+    this.state.status === 'authenticated' && this.state.scopes.includes(scope);
+
   /** The public part of the controller. */
-  api(): Pick<AuthApi, 'login' | 'logout' | 'stepUp' | 'getAccessToken'> {
+  api(): Pick<AuthApi, 'login' | 'logout' | 'stepUp' | 'getAccessToken' | 'hasScope'> {
     return {
       login: this.login,
       logout: this.logout,
       stepUp: this.stepUp,
       getAccessToken: this.getAccessToken,
+      hasScope: this.hasScope,
     };
   }
 }

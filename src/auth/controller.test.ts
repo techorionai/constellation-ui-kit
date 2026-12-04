@@ -231,15 +231,16 @@ describe('review fixes', () => {
     stop();
   });
 
-  // R11
-  it('R11 rejects a refresh response with a different sub', async () => {
+  // R11, changed by D2 of issue #6: the state is cleared. B-U3b in scopes.test.ts tests more.
+  it('R11 rejects a refresh response with a different sub and clears the state', async () => {
     const h = makeHarness();
     await loginFully(h);
     h.identity.sub = 'user-2';
     await expect(h.controller.getAccessToken({ forceRefresh: true })).rejects.toMatchObject({
       code: 'invalid_response',
     });
-    expect(h.controller.getSnapshot().user?.sub).toBe('user-1');
+    expect(h.controller.getSnapshot().user).toBeNull();
+    expect(h.controller.getSnapshot().status).toBe('unauthenticated');
   });
 
   // R5
