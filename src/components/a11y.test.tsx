@@ -10,6 +10,9 @@ import { ProblemAlert } from './ProblemAlert';
 import { NotFoundPage } from './NotFoundPage';
 import { ConfirmAction } from './ConfirmAction';
 import { ErrorBoundary } from './ErrorBoundary';
+import { ActorBadge } from './ActorBadge';
+import { ScopeGate } from '../auth/ScopeGate';
+import { TestAuthProvider } from '../testing';
 
 const problem = {
   type: 'about:blank',
@@ -38,6 +41,51 @@ const cases: Record<string, () => ReactElement> = {
   ),
   'EmptyState with titleOrder': () => <EmptyState title="Empty" titleOrder={3} />,
   ProblemAlert: () => <ProblemAlert problem={problem} />,
+  'ProblemAlert with onRetry': () => (
+    <ProblemAlert problem={{ ...problem, status: 503 }} onRetry={() => {}} />
+  ),
+  'AppLayout with Spotlight': () => (
+    <AppLayout
+      appName="App"
+      navItems={[{ label: 'Home', path: '/' }]}
+      withSpotlight
+      appIcon={<span aria-hidden="true">*</span>}
+      userMenu={<button>User</button>}
+    >
+      <p>Body</p>
+    </AppLayout>
+  ),
+  ScopeGate: () => (
+    <TestAuthProvider scopes={['a:b:read']}>
+      <ScopeGate scope="a:b:read">
+        <button>Edit</button>
+      </ScopeGate>
+      <ScopeGate scope="a:b:write" fallback={<p>Read only</p>}>
+        <button>Write</button>
+      </ScopeGate>
+    </TestAuthProvider>
+  ),
+  'ActorBadge single forms': () => (
+    <div>
+      <ActorBadge actor={{ type: 'user', id: 'u-1', name: 'Ada' }} />
+      <ActorBadge actor={{ type: 'agent', id: 'a-1', name: 'Triage agent' }} />
+      <ActorBadge actor={{ type: 'service', id: '1a2b3c4d-5e6f' }} />
+      <ActorBadge actor={{ type: 'workflow', id: 'w-1', name: 'Escalation' }} />
+      <ActorBadge actor={{ type: 'robot', id: 'r-1' }} />
+    </div>
+  ),
+  'ActorBadge for form': () => (
+    <ActorBadge
+      actor={{ type: 'agent', id: 'a-1', name: 'Triage agent' }}
+      forActor={{ type: 'user', id: 'u-1', name: 'Ada' }}
+    />
+  ),
+  'ActorBadge approved form': () => (
+    <ActorBadge
+      actor={{ type: 'agent', id: 'a-1', name: 'Triage agent' }}
+      approvedBy={{ type: 'user', id: 'u-1', name: 'Ada' }}
+    />
+  ),
   NotFoundPage: () => <NotFoundPage />,
   ConfirmAction: () => <ConfirmAction label="Delete" message="Sure?" onConfirm={() => {}} />,
   ErrorBoundary: () => (
@@ -58,7 +106,7 @@ describe.each(['light', 'dark'])('accessibility in the %s scheme', (scheme) => {
   });
 
   // U17, A-U12
-  it.each(Object.keys(cases))('U17 A-U12 %s has no violation', async (name) => {
+  it.each(Object.keys(cases))('U17 A-U12 B-U15 %s has no violation', async (name) => {
     const { container } = renderWithProviders(cases[name]!());
     expect(await axe(container, { rules: { region: { enabled: false } } })).toHaveNoViolations();
   });

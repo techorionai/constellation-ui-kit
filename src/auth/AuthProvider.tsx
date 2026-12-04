@@ -36,14 +36,21 @@ export interface AuthProviderProps {
   children?: ReactNode;
 }
 
-interface AuthContextValue {
-  controller: AuthController;
+/** The parts of the controller that the components use. `TestAuthProvider` gives a static one. */
+export type AuthContextController = Pick<
+  AuthController,
+  'subscribe' | 'getSnapshot' | 'api' | 'login' | 'completeCallback' | 'finishCallback'
+>;
+
+export interface AuthContextValue {
+  controller: AuthContextController;
   appName: string;
   issuer: string;
   loginPage?: ReactElement;
 }
 
-const AuthContext = createContext<AuthContextValue | null>(null);
+/** @internal The kit context. `src/index.ts` does not export it. `TestAuthProvider` uses it. */
+export const AuthContext = createContext<AuthContextValue | null>(null);
 
 function defaultNavigate(path: string): void {
   window.history.replaceState(window.history.state, '', path);
@@ -107,5 +114,13 @@ export function useAuthContext(): AuthContextValue {
 export function useAuth(): AuthApi {
   const { controller } = useAuthContext();
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
-  return useMemo(() => ({ ...state, ...controller.api() }), [state, controller]);
+  // `hasScope` reads the snapshot of this render, so it changes together with `scopes`.
+  return useMemo(() => {
+    const granted = state.status === 'authenticated' ? state.scopes : [];
+    return {
+      ...state,
+      ...controller.api(),
+      hasScope: (scope: string) => granted.includes(scope),
+    };
+  }, [state, controller]);
 }

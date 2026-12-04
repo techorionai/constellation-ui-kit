@@ -315,4 +315,25 @@ test.describe('login flow on identity', () => {
     expect(violations).toEqual([]);
     expect(errors).toEqual([]);
   });
+  // B-I1
+  test('B-I1 shows the granted scopes and the scope gates after the login', async ({ page }) => {
+    await login(page);
+    const list = page.getByTestId('scope-list');
+    await expect(list).toContainText('identity:api_token:manage_own');
+    await expect(page.getByText('Token scope granted')).toBeVisible();
+    await expect(page.getByText('No user scope')).toBeVisible();
+    await expect(page.getByText('User scope granted')).toHaveCount(0);
+  });
+
+  // B-I2
+  test('B-I2 keeps the same scopes after a refresh', async ({ page }) => {
+    await login(page);
+    const items = page.getByTestId('scope-list').getByRole('listitem');
+    await expect(items.first()).toBeVisible();
+    const before = await items.allTextContents();
+    await refreshToken(page);
+    await expect(result(page)).toHaveText('refreshed');
+    expect(await items.allTextContents()).toEqual(before);
+    await expect(page.getByText('Token scope granted')).toBeVisible();
+  });
 });

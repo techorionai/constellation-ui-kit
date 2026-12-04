@@ -43,9 +43,13 @@ import {
       <ModalsProvider>
         <AuthProvider config={authConfig}>
           <BrowserRouter>
-            <NavigationProgress />
             <AppSpotlight />
-            <AppLayout navItems={navItems} renderLink={renderLink}>
+            <AppLayout
+              navItems={navItems}
+              renderLink={renderLink}
+              withSpotlight
+              userMenu={<UserMenu />}
+            >
               <ErrorBoundary>
                 <Routes>{/* pages */}</Routes>
               </ErrorBoundary>
@@ -59,6 +63,7 @@ import {
 ```
 
 - `constellationDatesSettings` is `{ locale: 'en', firstDayOfWeek: 1 }`.
+- `AppLayout` renders the one `NavigationProgress` of the app. Do not add a second one. See [components.md](components.md).
 - `ModalsProvider` must be inside `QueryClientProvider`. Then a modal can use queries.
 - Do not add a second `MantineProvider`. Use `MantineThemeProvider` for a subtree that needs different theme values.
 - For unit tests, use `renderWithProviders` of `@techorionai/constellation-ui-kit/testing`. See [development.md](development.md).

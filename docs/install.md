@@ -10,7 +10,7 @@ Each GitHub release has two files:
 Use the tarball URL as the version of the package in `package.json`:
 
 ```json
-"@techorionai/constellation-ui-kit": "https://github.com/techorionai/constellation-ui-kit/releases/download/v0.3.0/techorionai-constellation-ui-kit-0.3.0.tgz"
+"@techorionai/constellation-ui-kit": "https://github.com/techorionai/constellation-ui-kit/releases/download/v0.4.0/techorionai-constellation-ui-kit-0.4.0.tgz"
 ```
 
 A public GitHub release needs no account, no token, and no registry login.
@@ -80,7 +80,7 @@ Use the extension `.cjs` if `package.json` has `"type": "module"`.
 Import the style files one time, in `src/main.tsx`, in this sequence:
 
 1. `@mantine/core/styles.css`.
-2. The styles of each other Mantine package that your application uses, for example `@mantine/dates/styles.css`, `@mantine/notifications/styles.css`, and `@mantine/spotlight/styles.css`.
+2. The styles of each other Mantine package that your application uses, for example `@mantine/dates/styles.css`, `@mantine/notifications/styles.css`, `@mantine/spotlight/styles.css`, and `@mantine/nprogress/styles.css`. `AppLayout` renders the `NavigationProgress` of `@mantine/nprogress`, so each app needs `@mantine/nprogress/styles.css`. An app with `withSpotlight` needs `@mantine/spotlight/styles.css`.
 3. `mantine-datatable/styles.css`, if your application uses it.
 4. `@techorionai/constellation-ui-kit/styles.css`.
 5. The global CSS of your application, if it has one.
@@ -89,6 +89,8 @@ Import the style files one time, in `src/main.tsx`, in this sequence:
 import '@mantine/core/styles.css';
 import '@mantine/dates/styles.css';
 import '@mantine/notifications/styles.css';
+import '@mantine/spotlight/styles.css';
+import '@mantine/nprogress/styles.css';
 import 'mantine-datatable/styles.css';
 import '@techorionai/constellation-ui-kit/styles.css';
 ```
@@ -97,9 +99,18 @@ The kit styles must load after the Mantine styles. The kit styles change the bor
 
 If you use TypeScript, add `/// <reference types="vite/client" />` to a `.d.ts` file. Then TypeScript accepts the style imports.
 
+## Upgrade from v0.3.0
+
+1. Change the tarball URL to `v0.4.0`.
+2. Import `@mantine/spotlight/styles.css` and `@mantine/nprogress/styles.css` in the sequence of "Style files".
+3. Move `UserMenu` from `headerRight` to the new `userMenu` prop of `AppLayout`. The header height changes from 60px to 48px.
+4. Remove your own `NavigationProgress`. `AppLayout` renders it.
+5. Optional: add `appIcon` and `withSpotlight` to `AppLayout`, and mount a `Spotlight`. See [components.md](components.md).
+6. Use `hasScope` or `ScopeGate` for the scope checks of the UI. See "Scopes" in [login.md](login.md).
+
 ## Upgrade from v0.2.0
 
-1. Change the tarball URL to `v0.3.0`.
+1. Change the tarball URL to `v0.3.0`, or to `v0.4.0` and then do the steps of "Upgrade from v0.3.0".
 2. Set all `@mantine/*` packages to `9.9.0`.
 3. Set `react` and `react-dom` to version `19.2.0` or a later `19.x` version. The peer range changes from `^19.0.0` to `^19.2.0`, because `@mantine/core` 9.9.0 needs React `^19.2.0`.
 4. Install the new required peers with exact versions: `@mantine/form`, `@mantine/dates`, `@mantine/modals`, `@mantine/spotlight`, `@mantine/nprogress`, `@tabler/icons-react`, and `dayjs`.

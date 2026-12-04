@@ -8,6 +8,13 @@ export {
 } from './theme/ConstellationProvider';
 export { ICON_SM, ICON_MD, ICON_LG, ICON_XL, ICON_STROKE_SM, ICON_STROKE_LG } from './icons';
 export { AppLayout, type AppLayoutProps, type NavItem } from './components/AppLayout';
+export { SpotlightButton } from './components/SpotlightButton';
+export {
+  ActorBadge,
+  type Actor,
+  type ActorBadgeProps,
+  type ActorType,
+} from './components/ActorBadge';
 export { PageHeader, type PageHeaderProps } from './components/PageHeader';
 export { ColorSchemeToggle } from './components/ColorSchemeToggle';
 export { LoadingState, type LoadingStateProps } from './components/LoadingState';
@@ -19,6 +26,7 @@ export { ErrorBoundary, type ErrorBoundaryProps } from './components/ErrorBounda
 export { isProblem, parseProblem, type FieldError, type Problem } from './api/problem';
 export { AuthProvider, useAuth, type AuthProviderProps } from './auth/AuthProvider';
 export { RequireAuth, type RequireAuthProps } from './auth/RequireAuth';
+export { ScopeGate, type ScopeGateProps } from './auth/ScopeGate';
 export { AuthCallback } from './auth/AuthCallback';
 export { LoginPage, type LoginPageProps } from './auth/LoginPage';
 export { UserMenu } from './auth/UserMenu';

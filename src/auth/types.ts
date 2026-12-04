@@ -35,6 +35,11 @@ export interface AuthState {
   status: AuthStatus;
   user: AuthUser | null;
   error: AuthError | null;
+  /**
+   * The scopes that the token response grants. The list is empty when the status is not
+   * `authenticated`. The API still checks each call.
+   */
+  scopes: readonly string[];
 }
 
 export interface AuthApi extends AuthState {
@@ -46,6 +51,8 @@ export interface AuthApi extends AuthState {
   stepUp: (maxAge?: number) => Promise<void>;
   /** Return the access token. It refreshes the token when less than 60 seconds of life stay. */
   getAccessToken: (options?: { forceRefresh?: boolean }) => Promise<string>;
+  /** True if the user is logged in and the token response grants `scope`. */
+  hasScope: (scope: string) => boolean;
 }
 
 /** The text for the user: the description, if any, and the error code. */

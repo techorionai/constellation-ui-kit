@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import { BrowserRouter, Link, Route, Routes, useNavigate } from 'react-router';
-import { Button, Code, NavLink, Stack, Text } from '@mantine/core';
+import { Button, Code, List, NavLink, Stack, Text } from '@mantine/core';
 import { DatesProvider } from '@mantine/dates';
 import { ModalsProvider } from '@mantine/modals';
+import { IconLayoutDashboard } from '@tabler/icons-react';
+import { AppSpotlight } from './AppSpotlight';
 import {
   AppLayout,
   AuthCallback,
@@ -10,8 +12,11 @@ import {
   ConstellationProvider,
   constellationDatesSettings,
   ErrorBoundary,
+  ICON_MD,
+  ICON_STROKE_SM,
   PageHeader,
   RequireAuth,
+  ScopeGate,
   UserMenu,
   createAuthFetch,
   useAuth,
@@ -57,6 +62,18 @@ function ProtectedPage({ issuer }: { issuer: string }) {
         <Text data-testid="user-email">{user?.email}</Text>
         <Text data-testid="user-amr">amr: {user?.amr?.join(',')}</Text>
         <Text data-testid="user-auth-time">auth_time: {user?.authTime}</Text>
+        {/* Integration tests B-I1 and B-I2: the granted scopes. */}
+        <List data-testid="scope-list" aria-label="Granted scopes">
+          {auth.scopes.map((scope) => (
+            <List.Item key={scope}>{scope}</List.Item>
+          ))}
+        </List>
+        <ScopeGate scope="identity:api_token:manage_own">
+          <Text>Token scope granted</Text>
+        </ScopeGate>
+        <ScopeGate scope="identity:user:manage" fallback={<Text>No user scope</Text>}>
+          <Text>User scope granted</Text>
+        </ScopeGate>
         <Button
           onClick={() =>
             void run(async () => {
@@ -124,33 +141,40 @@ function Shell({ issuer }: { issuer: string }) {
     { label: 'Protected', path: '/protected' },
   ];
   return (
-    <AuthProvider
-      issuer={issuer}
-      clientId={CLIENT_ID}
-      scopes={readScopes()}
-      appName="Consumer app"
-      navigate={(path) => void navigate(path, { replace: true })}
-    >
-      <AppLayout
+    <>
+      <AppSpotlight onAction={() => {}} />
+      <AuthProvider
+        issuer={issuer}
+        clientId={CLIENT_ID}
+        scopes={readScopes()}
         appName="Consumer app"
-        navItems={navItems}
-        renderLink={(item) => <NavLink component={Link} to={item.path} label={item.label} />}
-        headerRight={<UserMenu />}
+        navigate={(path) => void navigate(path, { replace: true })}
       >
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/auth/callback" element={<AuthCallback />} />
-          <Route
-            path="/protected"
-            element={
-              <RequireAuth>
-                <ProtectedPage issuer={issuer} />
-              </RequireAuth>
-            }
-          />
-        </Routes>
-      </AppLayout>
-    </AuthProvider>
+        <AppLayout
+          appName="Consumer app"
+          appIcon={
+            <IconLayoutDashboard size={ICON_MD} stroke={ICON_STROKE_SM} aria-hidden="true" />
+          }
+          withSpotlight
+          navItems={navItems}
+          renderLink={(item) => <NavLink component={Link} to={item.path} label={item.label} />}
+          userMenu={<UserMenu />}
+        >
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/auth/callback" element={<AuthCallback />} />
+            <Route
+              path="/protected"
+              element={
+                <RequireAuth>
+                  <ProtectedPage issuer={issuer} />
+                </RequireAuth>
+              }
+            />
+          </Routes>
+        </AppLayout>
+      </AuthProvider>
+    </>
   );
 }
 

@@ -23,6 +23,28 @@ export interface TokenSet {
   /** Milliseconds since the epoch. */
   expiresAt: number;
   user: AuthUser;
+  /** The scopes that the token response grants (RFC 6749 section 5.1). */
+  scopes: readonly string[];
+}
+
+/**
+ * The error of a refresh that gives an ID token of a different subject. The controller then
+ * clears the state of the tab.
+ */
+export class SubjectChangedError extends AuthError {
+  /** The refresh token of the rejected response, if it has one. The controller revokes it. */
+  readonly refreshToken?: string;
+
+  constructor(refreshToken?: string) {
+    super('invalid_response', { description: 'The subject of the new ID token is different.' });
+    this.refreshToken = refreshToken;
+  }
+}
+
+/** Split the `scope` value of a token response. An absent value gives `undefined`. */
+function scopesFrom(value: unknown): string[] | undefined {
+  if (typeof value !== 'string') return undefined;
+  return value.split(' ').filter((item) => item !== '');
 }
 
 export { serverMetadata };
@@ -131,9 +153,7 @@ function tokenSetFrom(result: oauth.TokenEndpointResponse, previous?: TokenSet):
   const user = claims ? userFrom(claims) : previous?.user;
   // OpenID Connect Core section 12.2: a refresh gives the same subject.
   if (user && previous && user.sub !== previous.user.sub) {
-    throw new AuthError('invalid_response', {
-      description: 'The subject of the new ID token is different.',
-    });
+    throw new SubjectChangedError(result.refresh_token);
   }
   if (!user) {
     throw new AuthError('invalid_response', { description: 'The response has no ID token.' });
@@ -144,6 +164,9 @@ function tokenSetFrom(result: oauth.TokenEndpointResponse, previous?: TokenSet):
     idToken: result.id_token ?? previous?.idToken,
     expiresAt: Date.now() + (result.expires_in ?? 900) * 1000,
     user,
+    // The kit does not use the requested scopes when `scope` is absent. The UI fails closed.
+    // At a refresh with no `scope`, the scopes of the original grant stay (RFC 6749 section 6).
+    scopes: scopesFrom(result.scope) ?? previous?.scopes ?? [],
   };
 }
 

@@ -47,6 +47,10 @@ export class FakeIdentity {
   holdRefresh: Promise<void> | null = null;
   /** If true, a revoke request never ends. */
   hangRevoke = false;
+  /** The `scope` of the code response. `undefined` sends no `scope` field. */
+  scope: string | undefined = undefined;
+  /** The `scope` of each refresh response. `undefined` sends no `scope` field. */
+  refreshScope: string | undefined = undefined;
   private counter = 0;
 
   fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
@@ -91,12 +95,14 @@ export class FakeIdentity {
       amr: ['pwd'],
     };
     if (grant === 'authorization_code') claims.nonce = this.nonce;
+    const scope = grant === 'authorization_code' ? this.scope : this.refreshScope;
     return json(200, {
       access_token: `${this.tokenPrefix}-${this.counter}`,
       token_type: 'Bearer',
       expires_in: this.expiresIn,
       refresh_token: `refresh-${this.counter}`,
       id_token: makeJwt(claims),
+      ...(scope === undefined ? {} : { scope }),
     });
   }
 
