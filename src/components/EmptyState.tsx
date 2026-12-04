@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Center, Stack, Text, Title } from '@mantine/core';
+import { EmptyState as MantineEmptyState } from '@mantine/core';
 
 export interface EmptyStateProps {
   icon?: ReactNode;
@@ -10,16 +10,18 @@ export interface EmptyStateProps {
   action?: ReactNode;
 }
 
-/** Message for a list or a page that has no content. */
+/**
+ * Message for a list or a page that has no content.
+ *
+ * @deprecated Use the Mantine core `EmptyState` with `EmptyState.Title order`,
+ * `EmptyState.Description`, and `EmptyState.Actions`. A later minor release removes this wrapper.
+ */
 export function EmptyState({ icon, title, titleOrder = 2, text, action }: EmptyStateProps) {
   return (
-    <Center py="xl">
-      <Stack align="center" gap="xs" ta="center">
-        {icon}
-        <Title order={titleOrder}>{title}</Title>
-        {text ? <Text c="dimmed">{text}</Text> : null}
-        {action}
-      </Stack>
-    </Center>
+    <MantineEmptyState icon={icon}>
+      <MantineEmptyState.Title order={titleOrder}>{title}</MantineEmptyState.Title>
+      {text ? <MantineEmptyState.Description>{text}</MantineEmptyState.Description> : null}
+      {action ? <MantineEmptyState.Actions>{action}</MantineEmptyState.Actions> : null}
+    </MantineEmptyState>
   );
 }

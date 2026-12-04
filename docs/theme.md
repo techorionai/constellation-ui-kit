@@ -2,7 +2,7 @@
 
 ## ConstellationProvider
 
-`ConstellationProvider` wraps `MantineProvider` with `constellationTheme` and the color scheme `auto`. It also adds `Notifications`. Put it at the root of your application.
+`ConstellationProvider` wraps `MantineProvider` with `constellationTheme` and the color scheme `auto`. It also adds `Notifications` at the position `top-right` with a limit of 5 notifications. Put it at the root of your application.
 
 ```tsx
 <ConstellationProvider theme={{ primaryColor: 'teal' }}>
@@ -10,9 +10,116 @@
 </ConstellationProvider>
 ```
 
-The `theme` prop is optional. The kit merges it with `constellationTheme` with `mergeThemeOverrides`. Your values win. Other kit values stay.
+| Prop       | Type                    | Meaning                                                                                             |
+| ---------- | ----------------------- | --------------------------------------------------------------------------------------------------- |
+| `theme`    | `MantineThemeOverride`  | Optional. The kit merges it with `constellationTheme` with `mergeThemeOverrides`. Your values win.  |
+| `env`      | `'default'` or `'test'` | Optional. The default is `default`. Use `test` in unit tests. It turns off transitions and portals. |
+| `children` | `ReactNode`             | The application.                                                                                    |
 
-The provider sets the color of dimmed text to a value with a contrast of 4.5:1 or more in the light scheme and in the dark scheme.
+The provider sets these CSS variables. Then the text has a contrast of 4.5:1 or more in the two color schemes.
+
+| Variable                 | Light                         | Dark                          |
+| ------------------------ | ----------------------------- | ----------------------------- |
+| `--mantine-color-dimmed` | `var(--mantine-color-gray-7)` | `var(--mantine-color-dark-1)` |
+| `--mantine-color-error`  | `var(--mantine-color-red-8)`  | `var(--mantine-color-red-3)`  |
+
+The error color is the `danger-text` token. Mantine uses it for the error text and the error border of inputs.
+
+## Provider tree
+
+The kit has no provider helper for the full tree. `QueryClientProvider` of TanStack Query goes between `ConstellationProvider` and `DatesProvider`, and TanStack Query is not a peer of the kit. Put the providers in `src/App.tsx` in this sequence. The outer provider is first.
+
+```tsx
+import { DatesProvider } from '@mantine/dates';
+import { ModalsProvider } from '@mantine/modals';
+import {
+  ConstellationProvider,
+  constellationDatesSettings,
+} from '@techorionai/constellation-ui-kit';
+
+<ConstellationProvider>
+  <QueryClientProvider client={queryClient}>
+    <DatesProvider settings={constellationDatesSettings}>
+      <ModalsProvider>
+        <AuthProvider config={authConfig}>
+          <BrowserRouter>
+            <NavigationProgress />
+            <AppSpotlight />
+            <AppLayout navItems={navItems} renderLink={renderLink}>
+              <ErrorBoundary>
+                <Routes>{/* pages */}</Routes>
+              </ErrorBoundary>
+            </AppLayout>
+          </BrowserRouter>
+        </AuthProvider>
+      </ModalsProvider>
+    </DatesProvider>
+  </QueryClientProvider>
+</ConstellationProvider>;
+```
+
+- `constellationDatesSettings` is `{ locale: 'en', firstDayOfWeek: 1 }`.
+- `ModalsProvider` must be inside `QueryClientProvider`. Then a modal can use queries.
+- Do not add a second `MantineProvider`. Use `MantineThemeProvider` for a subtree that needs different theme values.
+- For unit tests, use `renderWithProviders` of `@techorionai/constellation-ui-kit/testing`. See [development.md](development.md).
+
+## constellationTheme
+
+The theme follows section 3 of the UI guidelines of the platform.
+
+| Value                    | Setting                                                                           |
+| ------------------------ | --------------------------------------------------------------------------------- |
+| `primaryColor`           | `constellation`, shade 7                                                          |
+| `colors`                 | `constellation`, and custom `red`, `green`, and `orange` tuples                   |
+| `autoContrast`           | `true`, with `luminanceThreshold` 0.3                                             |
+| `variantColorResolver`   | `constellationVariantResolver`. See "Variant colors".                             |
+| `defaultRadius`          | `md`                                                                              |
+| `focusRing`              | `auto`                                                                            |
+| `focusClassName`         | `constellation-focus`. See "Focus".                                               |
+| `respectReducedMotion`   | `true`                                                                            |
+| `cursorType`             | `pointer`                                                                         |
+| `fontFamily`, `headings` | The system font stack. Headings have the font weight 700.                         |
+| `shadows`                | `xs` to `xl`. Only floating layers use shadows. Static surfaces use `withBorder`. |
+| `components`             | `constellationComponentDefaults`. See "Component defaults".                       |
+
+In the `red`, `green`, and `orange` tuples, shades 0 to 4 are the Mantine values. Shades 5 to 9 are darker, so that white text on shade 7 has a contrast of 4.5:1 or more. Use `orange` for warnings. Do not use `yellow` for text or for a filled background.
+
+### Variant colors
+
+`constellationVariantResolver` changes the text color of the `light` and `subtle` variants to `light-dark(var(--mantine-color-<color>-8), var(--mantine-color-<color>-3))`. Mantine keeps the background. With no color, the resolver uses the primary color. A color that is not a key of `theme.colors` (for example `red.5`) keeps the Mantine result. The other variants are the Mantine result.
+
+### Focus
+
+The kit `styles.css` defines the class `constellation-focus`. Keyboard focus shows a 2px outline with `constellation.7` in the light scheme and `constellation.4` in the dark scheme. Mouse focus shows no outline.
+
+### Component defaults
+
+`constellationComponentDefaults` sets these defaults. Do not repeat these props on each component.
+
+| Component                               | Default props                                                    |
+| --------------------------------------- | ---------------------------------------------------------------- |
+| `Badge`                                 | `variant: 'light'`, `size: 'sm'`                                 |
+| `ActionIcon`                            | `variant: 'subtle'`                                              |
+| `Card`                                  | `withBorder: true`, `padding: 'md'`                              |
+| `Paper`                                 | `withBorder: true`, `p: 'md'`                                    |
+| `Table`                                 | `highlightOnHover: true`, `verticalSpacing: 'xs'`                |
+| `Tooltip`                               | `withArrow: true`, `openDelay: 300`                              |
+| `Modal`                                 | `centered: true`, `overlayProps: { backgroundOpacity: 0.55 }`    |
+| `Drawer`                                | `position: 'right'`, `size: 'lg'`                                |
+| `Menu`                                  | `withinPortal: true`, `shadow: 'md'`                             |
+| `Select`, `MultiSelect`, `Autocomplete` | `comboboxProps: { shadow: 'md' }`                                |
+| `Notification`                          | `withBorder: true`                                               |
+| `Loader`                                | `type: 'oval'`                                                   |
+| `EmptyState`                            | `size: 'md'`, `align: 'center'`                                  |
+| `Input`, `Checkbox`, `Radio`, `Switch`  | The class `constellation-border-control`. See "Control borders". |
+
+### Control borders
+
+The Mantine border of an input has a contrast of 1.5:1 on white. A control border must have 3:1 (WCAG 1.4.11). The kit gives the class `constellation-border-control` to the `input` part of `Input`, the `input` part of `Checkbox`, the `radio` part of `Radio`, and the `track` part of `Switch`. The color is `gray.6` in the light scheme and `dark.2` in the dark scheme.
+
+- The rule changes only the default state. The error, success, focus, checked, indeterminate, and disabled states keep the Mantine colors.
+- For an input, the rule sets the Mantine variable `--input-bd`.
+- The Mantine `Switch` track has no border. The rule draws the edge of an unchecked track with an inset shadow. The size of the track does not change.
 
 ## Color scheme script
 
@@ -34,7 +141,7 @@ The kit does not use the inline `ColorSchemeScript` of Mantine. An inline script
 
 The theme uses the system font stack. The kit loads no web font and calls no CDN. This follows the rule that the platform sends traffic only to services that the admin configures.
 
-Components take icons as `ReactNode` props. `ColorSchemeToggle` uses inline SVG.
+The kit uses Tabler icons from `@tabler/icons-react`. The icons are a peer dependency, so the application bundle has one copy. Components take icons as `ReactNode` props. See "Icons" in [components.md](components.md) for the size constants.
 
 ## Content Security Policy
 

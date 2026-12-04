@@ -9,6 +9,9 @@ const external = [
   'react-dom',
   'react-dom/client',
   /^@mantine\//,
+  '@tabler/icons-react',
+  'dayjs',
+  /^@testing-library\//,
   'vite',
   'oauth4webapi',
   /^node:/,
@@ -24,6 +27,7 @@ export default defineConfig({
       entry: {
         index: resolve(import.meta.dirname, 'src/index.ts'),
         vite: resolve(import.meta.dirname, 'src/vite.ts'),
+        testing: resolve(import.meta.dirname, 'src/testing.ts'),
         'color-scheme': resolve(import.meta.dirname, 'src/color-scheme/color-scheme.js'),
       },
       formats: ['es'],

@@ -1,12 +1,12 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderWithProvider } from '../test/render';
+import { renderWithProviders } from '../testing';
 import { ConfirmAction } from './ConfirmAction';
 import type { Problem } from '../api/problem';
 
 function setup(onConfirm: () => Promise<void> | void) {
   const user = userEvent.setup();
-  renderWithProvider(
+  renderWithProviders(
     <ConfirmAction label="Delete" message="Delete this item?" onConfirm={onConfirm} />,
   );
   return user;

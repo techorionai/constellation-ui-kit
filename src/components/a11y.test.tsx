@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { axe } from 'vitest-axe';
-import { renderWithProvider } from '../test/render';
+import { renderWithProviders } from '../testing';
 import { AppLayout } from './AppLayout';
 import { ColorSchemeToggle } from './ColorSchemeToggle';
 import { PageHeader } from './PageHeader';
@@ -33,7 +33,10 @@ const cases: Record<string, () => ReactElement> = {
   ),
   ColorSchemeToggle: () => <ColorSchemeToggle />,
   LoadingState: () => <LoadingState />,
-  EmptyState: () => <EmptyState title="Empty" text="Nothing here." />,
+  EmptyState: () => (
+    <EmptyState title="Empty" text="Nothing here." action={<button>Add item</button>} />
+  ),
+  'EmptyState with titleOrder': () => <EmptyState title="Empty" titleOrder={3} />,
   ProblemAlert: () => <ProblemAlert problem={problem} />,
   NotFoundPage: () => <NotFoundPage />,
   ConfirmAction: () => <ConfirmAction label="Delete" message="Sure?" onConfirm={() => {}} />,
@@ -54,9 +57,9 @@ describe.each(['light', 'dark'])('accessibility in the %s scheme', (scheme) => {
     vi.restoreAllMocks();
   });
 
-  // U17
-  it.each(Object.keys(cases))('U17 %s has no violation', async (name) => {
-    const { container } = renderWithProvider(cases[name]!());
+  // U17, A-U12
+  it.each(Object.keys(cases))('U17 A-U12 %s has no violation', async (name) => {
+    const { container } = renderWithProviders(cases[name]!());
     expect(await axe(container, { rules: { region: { enabled: false } } })).toHaveNoViolations();
   });
 });

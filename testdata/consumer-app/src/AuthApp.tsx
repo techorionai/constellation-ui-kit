@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'react';
 import { BrowserRouter, Link, Route, Routes, useNavigate } from 'react-router';
 import { Button, Code, NavLink, Stack, Text } from '@mantine/core';
+import { DatesProvider } from '@mantine/dates';
+import { ModalsProvider } from '@mantine/modals';
 import {
   AppLayout,
   AuthCallback,
   AuthProvider,
   ConstellationProvider,
+  constellationDatesSettings,
   ErrorBoundary,
   PageHeader,
   RequireAuth,
@@ -154,11 +157,15 @@ function Shell({ issuer }: { issuer: string }) {
 export function AuthApp({ issuer }: { issuer: string }) {
   return (
     <ConstellationProvider>
-      <ErrorBoundary>
-        <BrowserRouter>
-          <Shell issuer={issuer} />
-        </BrowserRouter>
-      </ErrorBoundary>
+      <DatesProvider settings={constellationDatesSettings}>
+        <ModalsProvider>
+          <ErrorBoundary>
+            <BrowserRouter>
+              <Shell issuer={issuer} />
+            </BrowserRouter>
+          </ErrorBoundary>
+        </ModalsProvider>
+      </DatesProvider>
     </ConstellationProvider>
   );
 }
