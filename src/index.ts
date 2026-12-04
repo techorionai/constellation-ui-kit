@@ -24,3 +24,4 @@ export { LoginPage, type LoginPageProps } from './auth/LoginPage';
 export { UserMenu } from './auth/UserMenu';
 export { createAuthFetch, type AuthFetchOptions } from './auth/authFetch';
 export { AuthError, type AuthApi, type AuthStatus, type AuthUser } from './auth/types';
+export { dataTableDefaults } from './dataTable';
