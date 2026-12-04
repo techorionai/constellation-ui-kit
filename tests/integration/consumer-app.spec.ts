@@ -286,4 +286,46 @@ test.describe('consumer app', () => {
       expect(all.violations).toEqual([]);
     });
   }
+
+  // #9-I1 and #9-I2
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`#9-I1 #9-I2 has no color contrast violation on the variants page in the ${scheme} scheme`, async ({
+      page,
+    }) => {
+      await setScheme(page, scheme);
+      await page.goto('/variants');
+      await expect(page.locator('html')).toHaveAttribute('data-mantine-color-scheme', scheme);
+      await expect(page.getByRole('heading', { level: 1, name: 'Variant colors' })).toBeVisible();
+      await expect(page.getByTestId('button-violet-white')).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Active navigation link' })).toBeVisible();
+      const contrast = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
+      expect(contrast.violations).toEqual([]);
+    });
+  }
+
+  // #9-I3
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`#9-I3 has no color contrast violation on a hovered light Button in the ${scheme} scheme`, async ({
+      page,
+    }) => {
+      await setScheme(page, scheme);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto('/variants');
+      await expect(page.locator('html')).toHaveAttribute('data-mantine-color-scheme', scheme);
+      for (const color of ['constellation', 'green', 'orange', 'red', 'gray', 'violet']) {
+        const button = page.getByTestId(`button-${color}-light`);
+        await button.scrollIntoViewIfNeeded();
+        await button.hover();
+        const hover = await resolveColor(page, `var(--mantine-color-${color}-light-hover)`);
+        await expect
+          .poll(() => button.evaluate((element) => getComputedStyle(element).backgroundColor))
+          .toBe(hover);
+        const contrast = await new AxeBuilder({ page })
+          .include(`[data-testid="button-${color}-light"]`)
+          .withRules(['color-contrast'])
+          .analyze();
+        expect(contrast.violations).toEqual([]);
+      }
+    });
+  }
 });
