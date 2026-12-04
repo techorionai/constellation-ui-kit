@@ -239,4 +239,51 @@ test.describe('consumer app', () => {
       expect(await borderOf('Checked box')).toBe(primary);
     });
   }
+  // B-I3
+  test('B-I3 opens the Spotlight with Ctrl+K and runs an action', async ({ page }) => {
+    await collectCspViolations(page);
+    const errors: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(message.text());
+    });
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Search/ })).toContainText('Ctrl');
+    await page.keyboard.press('Control+K');
+    const search = page.getByRole('textbox', { name: 'Search' });
+    await expect(search).toBeVisible();
+    await search.fill('table');
+    await page.getByRole('button', { name: /Open table/ }).click();
+    await expect(page.getByTestId('spotlight-action')).toHaveText('action: Open table');
+    await expect(search).toBeHidden();
+    await page.getByRole('button', { name: /Search/ }).click();
+    await expect(search).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(search).toBeHidden();
+    const violations = await page.evaluate(() => (window as unknown as { __csp: string[] }).__csp);
+    expect(violations).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  // B-I4
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`B-I4 has no violation for the actor badges, Spotlight, and retry in the ${scheme} scheme`, async ({
+      page,
+    }) => {
+      await setScheme(page, scheme);
+      await page.goto('/');
+      await expect(page.locator('html')).toHaveAttribute('data-mantine-color-scheme', scheme);
+      await expect(page.getByRole('heading', { name: 'Actor check' })).toBeVisible();
+      await expect(page.getByRole('img', { name: 'Agent Triage agent' }).first()).toBeVisible();
+      await page.getByRole('button', { name: 'Try again' }).click();
+      await expect(page.getByTestId('retries')).toHaveText('retries: 1');
+      const header = await page.getByRole('banner').boundingBox();
+      expect(header?.height).toBe(48);
+      const contrast = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
+      expect(contrast.violations).toEqual([]);
+      const all = await new AxeBuilder({ page }).analyze();
+      expect(all.violations).toEqual([]);
+    });
+  }
 });

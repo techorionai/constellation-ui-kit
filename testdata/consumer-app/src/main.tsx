@@ -1,25 +1,33 @@
-import { StrictMode } from 'react';
+import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@mantine/core/styles.css';
 import '@mantine/dates/styles.css';
 import '@mantine/notifications/styles.css';
+import '@mantine/spotlight/styles.css';
+import '@mantine/nprogress/styles.css';
 import 'mantine-datatable/styles.css';
 import '@techorionai/constellation-ui-kit/styles.css';
-import { Alert, Badge, Checkbox, Group, Stack, TextInput, Title } from '@mantine/core';
+import { Alert, Badge, Checkbox, Code, Group, Stack, TextInput, Title } from '@mantine/core';
 import { DatesProvider } from '@mantine/dates';
 import { ModalsProvider } from '@mantine/modals';
+import { IconLayoutDashboard } from '@tabler/icons-react';
+import { AppSpotlight } from './AppSpotlight';
 import { AuthApp } from './AuthApp';
 import { TablePage } from './TablePage';
 import {
+  ActorBadge,
   AppLayout,
   ConfirmAction,
   ConstellationProvider,
   constellationDatesSettings,
   EmptyState,
   ErrorBoundary,
+  ICON_MD,
+  ICON_STROKE_SM,
   LoadingState,
   PageHeader,
   ProblemAlert,
+  type Actor,
   type Problem,
 } from '@techorionai/constellation-ui-kit';
 
@@ -61,14 +69,45 @@ function TokenCheck() {
   );
 }
 
+const ACTORS: Actor[] = [
+  { type: 'user', id: 'u-1', name: 'Ada Lovelace' },
+  { type: 'agent', id: 'a-1', name: 'Triage agent' },
+  { type: 'service', id: 'svc-helpdesk-0001' },
+  { type: 'workflow', id: 'w-1', name: 'Escalation' },
+  { type: 'robot', id: 'r-1' },
+];
+
+/** Integration test B-I4: the actor badges in each form. */
+function ActorCheck() {
+  return (
+    <Stack mt="xl">
+      <Title order={2}>Actor check</Title>
+      <Group>
+        {ACTORS.map((actor) => (
+          <ActorBadge key={actor.id} actor={actor} />
+        ))}
+      </Group>
+      <ActorBadge actor={ACTORS[1]!} forActor={ACTORS[0]} />
+      <ActorBadge actor={ACTORS[1]!} approvedBy={ACTORS[0]} />
+    </Stack>
+  );
+}
+
 function HomePage() {
+  const [retries, setRetries] = useState(0);
   return (
     <>
       <PageHeader title="Tickets" description="Example page" />
       <LoadingState />
       <EmptyState title="No tickets" text="Make a ticket to start." />
       <ProblemAlert problem={problem} />
+      <ProblemAlert
+        problem={{ ...problem, title: 'Service unavailable', status: 503, errors: undefined }}
+        onRetry={() => setRetries((value) => value + 1)}
+      />
+      <Code data-testid="retries">retries: {retries}</Code>
       <ConfirmAction label="Delete" message="Delete this item?" onConfirm={() => {}} danger />
+      <ActorCheck />
       <TokenCheck />
     </>
   );
@@ -77,19 +116,26 @@ function HomePage() {
 function Demo() {
   // The demo has no router. The path selects the page.
   const isTablePage = window.location.pathname === '/table';
+  const [action, setAction] = useState('');
   return (
     <ConstellationProvider>
       <DatesProvider settings={constellationDatesSettings}>
         <ModalsProvider>
           <ErrorBoundary>
+            <AppSpotlight onAction={setAction} />
             <AppLayout
               appName="Consumer app"
+              withSpotlight
+              appIcon={
+                <IconLayoutDashboard size={ICON_MD} stroke={ICON_STROKE_SM} aria-hidden="true" />
+              }
               navItems={[
                 { label: 'Tickets', path: '#tickets' },
                 { label: 'Users', path: '#users' },
                 { label: 'Table', path: '/table' },
               ]}
             >
+              <Code data-testid="spotlight-action">action: {action}</Code>
               {isTablePage ? <TablePage /> : <HomePage />}
             </AppLayout>
           </ErrorBoundary>
