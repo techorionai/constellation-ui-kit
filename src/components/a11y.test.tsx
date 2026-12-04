@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { axe } from 'vitest-axe';
-import { renderWithProvider } from '../test/render';
+import { renderWithProviders } from '../testing';
 import { AppLayout } from './AppLayout';
 import { ColorSchemeToggle } from './ColorSchemeToggle';
 import { PageHeader } from './PageHeader';
@@ -59,7 +59,7 @@ describe.each(['light', 'dark'])('accessibility in the %s scheme', (scheme) => {
 
   // U17, A-U12
   it.each(Object.keys(cases))('U17 A-U12 %s has no violation', async (name) => {
-    const { container } = renderWithProvider(cases[name]!());
+    const { container } = renderWithProviders(cases[name]!());
     expect(await axe(container, { rules: { region: { enabled: false } } })).toHaveNoViolations();
   });
 });

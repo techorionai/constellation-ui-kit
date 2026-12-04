@@ -1,11 +1,11 @@
 import { screen } from '@testing-library/react';
-import { renderWithProvider } from '../test/render';
+import { renderWithProviders } from '../testing';
 import { EmptyState } from './EmptyState';
 
 describe('EmptyState (deprecated wrapper)', () => {
   // A-U7
   it('A-U7 renders a level 2 heading, the text, and the action by default', () => {
-    renderWithProvider(
+    renderWithProviders(
       <EmptyState
         title="No tickets"
         text="Make a ticket to start."
@@ -20,7 +20,7 @@ describe('EmptyState (deprecated wrapper)', () => {
 
   // A-U8
   it('A-U8 renders the heading level of titleOrder', () => {
-    renderWithProvider(<EmptyState title="No users" titleOrder={3} />);
+    renderWithProviders(<EmptyState title="No users" titleOrder={3} />);
     expect(screen.getByRole('heading', { level: 3, name: 'No users' })).toBeInTheDocument();
   });
 });

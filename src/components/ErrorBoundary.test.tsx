@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderWithProvider } from '../test/render';
+import { renderWithProviders } from '../testing';
 import { ErrorBoundary } from './ErrorBoundary';
 
 function Boom(): never {
@@ -12,7 +12,7 @@ describe('ErrorBoundary', () => {
   it('U13 shows a general message and Reload, hides the error text, calls onError once', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const onError = vi.fn();
-    renderWithProvider(
+    renderWithProviders(
       <ErrorBoundary onError={onError}>
         <Boom />
       </ErrorBoundary>,
@@ -33,7 +33,7 @@ describe('ErrorBoundary', () => {
       value: { ...original, reload },
     });
     try {
-      renderWithProvider(
+      renderWithProviders(
         <ErrorBoundary>
           <Boom />
         </ErrorBoundary>,

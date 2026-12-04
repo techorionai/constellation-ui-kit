@@ -14,7 +14,7 @@ import { act } from 'react';
 import { ConstellationProvider } from './ConstellationProvider';
 import { constellationTheme } from './theme';
 import { constellationVariantResolver } from './variantResolver';
-import { renderWithProvider } from '../test/render';
+import { renderWithProviders } from '../testing';
 import { mergeMantineTheme, DEFAULT_THEME } from '@mantine/core';
 
 const theme: MantineTheme = mergeMantineTheme(DEFAULT_THEME, constellationTheme);
@@ -79,7 +79,7 @@ describe('constellationTheme', () => {
 
   // A-U5
   it('A-U5 puts the border-control class on the input parts', () => {
-    renderWithProvider(
+    renderWithProviders(
       <>
         <TextInput label="Name" />
         <Checkbox label="Agree" />

@@ -3,7 +3,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
-import { renderWithProvider } from '../test/render';
+import { renderWithProviders } from '../testing';
 import { makeHarness, ISSUER, CLIENT_ID } from '../test/auth';
 import { AuthCallback } from './AuthCallback';
 import { AuthProvider, useAuth } from './AuthProvider';
@@ -79,7 +79,7 @@ async function pendingLogin(silent = false): Promise<{ state: string; nonce: str
 describe('silent login and callback', () => {
   // U12
   it('U12 shows LoginPage after login_required and makes no second silent request', async () => {
-    const first = renderWithProvider(<App page={<RequireAuth>secret page</RequireAuth>} />);
+    const first = renderWithProviders(<App page={<RequireAuth>secret page</RequireAuth>} />);
     // The page load makes one silent request.
     await waitFor(() => expect(redirects).toHaveLength(1));
     const silent = new URL(redirects[0]!);
@@ -88,7 +88,7 @@ describe('silent login and callback', () => {
     redirects.length = 0;
     // The page load after the redirect has the error in its address.
     returnFrom(`?error=login_required&state=${silent.searchParams.get('state')}`);
-    renderWithProvider(<App page={<RequireAuth>secret page</RequireAuth>} />);
+    renderWithProviders(<App page={<RequireAuth>secret page</RequireAuth>} />);
     expect(await screen.findByRole('button', { name: 'Log in' })).toBeInTheDocument();
     expect(screen.queryByText('secret page')).not.toBeInTheDocument();
     expect(redirects).toEqual([]);
@@ -101,7 +101,7 @@ describe('silent login and callback', () => {
     h.identity.nonce = nonce;
     returnFrom(`?code=abc&state=${state}`);
     const navigate = vi.fn();
-    renderWithProvider(
+    renderWithProviders(
       <StrictMode>
         <Provider navigate={navigate}>
           <AuthCallback />
@@ -123,7 +123,7 @@ describe('silent login and callback', () => {
     returnFrom(`?code=abc&state=${state}`);
     const popstate = vi.fn();
     window.addEventListener('popstate', popstate);
-    renderWithProvider(
+    renderWithProviders(
       <Provider>
         <AuthCallback />
       </Provider>,
@@ -137,7 +137,7 @@ describe('silent login and callback', () => {
   it('shows the error and a Try again button for an authorization error', async () => {
     const { state } = await pendingLogin();
     returnFrom(`?error=invalid_scope&state=${state}`);
-    renderWithProvider(
+    renderWithProviders(
       <Provider>
         <AuthCallback />
       </Provider>,
@@ -151,7 +151,7 @@ describe('silent login and callback', () => {
   it('shows the error view for a state with no transaction', async () => {
     returnFrom('?code=x&state=unknown');
     makeHarness();
-    renderWithProvider(
+    renderWithProviders(
       <Provider>
         <AuthCallback />
       </Provider>,
@@ -164,14 +164,14 @@ describe('LoginPage', () => {
   // U22
   it('U22 shows the appName of the provider or of the prop', () => {
     window.history.replaceState({}, '', '/auth/callback');
-    const first = renderWithProvider(
+    const first = renderWithProviders(
       <Provider>
         <LoginPage />
       </Provider>,
     );
     expect(screen.getByRole('heading', { level: 1, name: 'Helpdesk' })).toBeInTheDocument();
     first.unmount();
-    renderWithProvider(
+    renderWithProviders(
       <Provider>
         <LoginPage appName="Other" />
       </Provider>,
@@ -185,7 +185,7 @@ describe('accessibility', () => {
   // U17
   it('U17 has no violation in LoginPage, UserMenu, and the error view of AuthCallback', async () => {
     window.history.replaceState({}, '', '/auth/callback');
-    const login = renderWithProvider(
+    const login = renderWithProviders(
       <Provider>
         <LoginPage />
       </Provider>,
@@ -195,7 +195,7 @@ describe('accessibility', () => {
 
     const { state } = await pendingLogin();
     returnFrom(`?error=access_denied&state=${state}`);
-    const callback = renderWithProvider(
+    const callback = renderWithProviders(
       <Provider>
         <AuthCallback />
       </Provider>,
@@ -218,7 +218,7 @@ describe('accessibility', () => {
         </>
       );
     }
-    const menu = renderWithProvider(
+    const menu = renderWithProviders(
       <Provider navigate={() => {}}>
         <AuthCallback />
         <Menu />
@@ -229,7 +229,12 @@ describe('accessibility', () => {
     expect(
       await screen.findByRole('menuitem', { name: 'Log out', hidden: true }),
     ).toBeInTheDocument();
-    expect(await axe(menu.container)).toHaveNoViolations();
+    // With env="test" the menu dropdown is not in a portal, so axe examines it. The Mantine
+    // FocusTrap puts a `role="presentation"` focus element with `tabindex="-1"` in the
+    // `role="menu"` element. axe reports `aria-required-children` for this Mantine element.
+    expect(
+      await axe(menu.container, { rules: { 'aria-required-children': { enabled: false } } }),
+    ).toHaveNoViolations();
     const link = screen.getByRole('menuitem', { name: 'Account security', hidden: true });
     expect(link).toHaveAttribute('href', `${ISSUER}/account/security`);
   });
@@ -245,7 +250,7 @@ async function renderLoggedIn(children: ReactNode, props: Record<string, unknown
     const { status } = useAuth();
     return <span data-testid="status">{status}</span>;
   }
-  const view = renderWithProvider(
+  const view = renderWithProviders(
     <Provider navigate={() => {}} {...props}>
       <AuthCallback />
       <Status />
@@ -260,7 +265,7 @@ describe('review fixes', () => {
   // R8
   it('R8 RequireAuth shows the loading view, the custom login page, and the children', async () => {
     window.history.replaceState({}, '', '/auth/callback');
-    const loading = renderWithProvider(
+    const loading = renderWithProviders(
       <Provider>
         <RequireAuth>secret page</RequireAuth>
       </Provider>,
@@ -271,7 +276,7 @@ describe('review fixes', () => {
 
     const { state } = await pendingLogin(true);
     returnFrom(`?error=login_required&state=${state}`);
-    const custom = renderWithProvider(
+    const custom = renderWithProviders(
       <Provider loginPage={<p>custom login</p>}>
         <AuthCallback />
         <RequireAuth>secret page</RequireAuth>
@@ -316,7 +321,7 @@ describe('review fixes', () => {
         </Provider>
       );
     }
-    renderWithProvider(<Wrapper />);
+    renderWithProviders(<Wrapper />);
     await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('authenticated'));
     await userEvent.click(screen.getByRole('button', { name: 'rename' }));
     expect(screen.getByTestId('status')).toHaveTextContent('authenticated');

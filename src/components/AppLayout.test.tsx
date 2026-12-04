@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderWithProvider } from '../test/render';
+import { renderWithProviders } from '../testing';
 import { AppLayout, type NavItem } from './AppLayout';
 
 const items: NavItem[] = [
@@ -12,7 +12,7 @@ const items: NavItem[] = [
 describe('AppLayout', () => {
   // U4
   it('U4 renders the links through renderLink and the headerRight slot', () => {
-    renderWithProvider(
+    renderWithProviders(
       <AppLayout
         appName="Helpdesk"
         navItems={items}
@@ -43,7 +43,7 @@ describe('AppLayout', () => {
     })) as typeof window.matchMedia;
     try {
       const user = userEvent.setup();
-      renderWithProvider(<AppLayout appName="Helpdesk" navItems={items} />);
+      renderWithProviders(<AppLayout appName="Helpdesk" navItems={items} />);
       const burger = screen.getByLabelText('Toggle navigation');
       const navbar = screen.getByRole('navigation', { hidden: true });
       expect(burger).toHaveAttribute('aria-expanded', 'false');

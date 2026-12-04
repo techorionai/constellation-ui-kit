@@ -1,5 +1,5 @@
 import { screen } from '@testing-library/react';
-import { renderWithProvider } from '../test/render';
+import { renderWithProviders } from '../testing';
 import { PageHeader } from './PageHeader';
 import { LoadingState } from './LoadingState';
 import { EmptyState } from './EmptyState';
@@ -9,7 +9,7 @@ import { NotFoundPage } from './NotFoundPage';
 describe('display components', () => {
   // U6
   it('U6 renders PageHeader with one h1 and the actions', () => {
-    renderWithProvider(<PageHeader title="Tickets" actions={<button>New</button>} />);
+    renderWithProviders(<PageHeader title="Tickets" actions={<button>New</button>} />);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Tickets');
     expect(screen.getByRole('button', { name: 'New' })).toBeInTheDocument();
@@ -17,13 +17,13 @@ describe('display components', () => {
 
   // U7
   it('U7 renders LoadingState with role status and text', () => {
-    renderWithProvider(<LoadingState />);
+    renderWithProviders(<LoadingState />);
     expect(screen.getByRole('status')).toHaveTextContent('Loading');
   });
 
   // U8
   it('U8 renders EmptyState with title, text, and action', () => {
-    renderWithProvider(
+    renderWithProviders(
       <EmptyState title="No tickets" text="Make a ticket." action={<button>Make</button>} />,
     );
     expect(screen.getByText('No tickets')).toBeInTheDocument();
@@ -33,7 +33,7 @@ describe('display components', () => {
 
   // U9
   it('U9 renders ProblemAlert with field errors and the request ID only', () => {
-    const { container } = renderWithProvider(
+    const { container } = renderWithProviders(
       <ProblemAlert
         problem={{
           type: 'about:blank',
@@ -59,7 +59,7 @@ describe('display components', () => {
   });
 
   it('renders NotFoundPage with a link to the home path', () => {
-    renderWithProvider(<NotFoundPage homePath="/home" />);
+    renderWithProviders(<NotFoundPage homePath="/home" />);
     expect(screen.getByText('Page not found')).toBeInTheDocument();
     expect(screen.getByRole('link')).toHaveAttribute('href', '/home');
   });
