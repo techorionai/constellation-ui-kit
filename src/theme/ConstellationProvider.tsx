@@ -10,11 +10,20 @@ import type { DatesProviderSettings } from '@mantine/dates';
 import { Notifications } from '@mantine/notifications';
 import { constellationTheme } from './theme';
 
-/** Dimmed text must have a contrast of 4.5:1 or more in both color schemes. */
+/**
+ * Dimmed text and error text must have a contrast of 4.5:1 or more in both color schemes.
+ * The error color is the `danger-text` token of guideline section 3.2 (`red.8` and `red.3`).
+ */
 const cssVariablesResolver: CSSVariablesResolver = () => ({
   variables: {},
-  light: { '--mantine-color-dimmed': 'var(--mantine-color-gray-7)' },
-  dark: { '--mantine-color-dimmed': 'var(--mantine-color-dark-1)' },
+  light: {
+    '--mantine-color-dimmed': 'var(--mantine-color-gray-7)',
+    '--mantine-color-error': 'var(--mantine-color-red-8)',
+  },
+  dark: {
+    '--mantine-color-dimmed': 'var(--mantine-color-dark-1)',
+    '--mantine-color-error': 'var(--mantine-color-red-3)',
+  },
 });
 
 /** The position of the notifications (guideline section 10.2). */

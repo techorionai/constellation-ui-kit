@@ -15,11 +15,12 @@
  * The rules change only the default state. The error, success, focus, checked, indeterminate,
  * and disabled states keep the Mantine colors.
  */
-:root {
-  --constellation-border-control: light-dark(
-    var(--mantine-color-gray-6),
-    var(--mantine-color-dark-2)
-  );
+:root[data-mantine-color-scheme='light'] {
+  --constellation-border-control: var(--mantine-color-gray-6);
+}
+
+:root[data-mantine-color-scheme='dark'] {
+  --constellation-border-control: var(--mantine-color-dark-2);
 }
 
 /* Input, Textarea, Select, and the other inputs: set the Mantine border variable. */
