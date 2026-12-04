@@ -1,9 +1,11 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button } from '@mantine/core';
 import { useDatesContext } from '@mantine/dates';
 import { modals } from '@mantine/modals';
-import { renderWithProviders, screen, userEvent } from './index';
+import { useAuth } from '../auth/AuthProvider';
+import { ScopeGate } from '../auth/ScopeGate';
+import { renderWithProviders, screen, TestAuthProvider, userEvent } from './index';
 
 const AppContext = createContext('missing');
 
@@ -44,5 +46,73 @@ describe('renderWithProviders', () => {
     expect(typeof screen.getByRole).toBe('function');
     expect(typeof userEvent.setup).toBe('function');
     expect(typeof renderWithProviders).toBe('function');
+  });
+});
+
+function ScopeProbe() {
+  const auth = useAuth();
+  const [token, setToken] = useState('');
+  return (
+    <>
+      <ScopeGate scope="a:b:write" fallback={<p>No write</p>}>
+        <p>Can write</p>
+      </ScopeGate>
+      <ScopeGate scope="a:b:delete" fallback={<p>No delete</p>}>
+        <p>Can delete</p>
+      </ScopeGate>
+      <p>read: {String(auth.hasScope('a:b:read'))}</p>
+      <p>user: {auth.user?.name ?? 'none'}</p>
+      <Button onClick={() => void auth.getAccessToken().then(setToken)}>Token</Button>
+      <p>token: {token}</p>
+    </>
+  );
+}
+
+describe('renderWithProviders auth option', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  // B-U16
+  it('B-U16 gives a fixed login state to ScopeGate and useAuth with no fetch call', async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    const user = userEvent.setup();
+    renderWithProviders(<ScopeProbe />, { auth: { scopes: ['a:b:read', 'a:b:write'] } });
+    expect(screen.getByText('Can write')).toBeInTheDocument();
+    expect(screen.getByText('No delete')).toBeInTheDocument();
+    expect(screen.getByText('read: true')).toBeInTheDocument();
+    expect(screen.getByText('user: Test User')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Token' }));
+    expect(await screen.findByText('token: test-token')).toBeInTheDocument();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  // B-U17
+  it('B-U17 shows the fallback for an unauthenticated state, and needs auth for useAuth', () => {
+    renderWithProviders(
+      <ScopeGate scope="a:b:read" fallback={<p>Fallback</p>}>
+        <p>Children</p>
+      </ScopeGate>,
+      { auth: { status: 'unauthenticated' } },
+    );
+    expect(screen.getByText('Fallback')).toBeInTheDocument();
+    expect(screen.queryByText('Children')).not.toBeInTheDocument();
+    // Without `auth`, the tree of A-U9 has no auth context.
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(() => renderWithProviders(<ScopeGate scope="a:b:read" />)).toThrow(
+      'Use this component inside AuthProvider.',
+    );
+    vi.restoreAllMocks();
+  });
+
+  it('TestAuthProvider gives the test user by default', () => {
+    renderWithProviders(
+      <TestAuthProvider scopes={['a:b:read']}>
+        <ScopeProbe />
+      </TestAuthProvider>,
+    );
+    expect(screen.getByText('read: true')).toBeInTheDocument();
+    expect(screen.getByText('user: Test User')).toBeInTheDocument();
   });
 });
