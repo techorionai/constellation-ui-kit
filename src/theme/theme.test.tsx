@@ -7,7 +7,9 @@ import {
   TextInput,
   useMantineEnv,
   useMantineTheme,
+  virtualColor,
   type MantineTheme,
+  type VariantColorResolverResult,
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { act } from 'react';
@@ -16,6 +18,20 @@ import { constellationTheme } from './theme';
 import { constellationVariantResolver } from './variantResolver';
 import { renderWithProviders } from '../testing';
 import { mergeMantineTheme, DEFAULT_THEME } from '@mantine/core';
+import { contrastRatio, minContrast, pickText, visibleBackgrounds } from './contrast';
+import { getVariantTable } from './variantTable';
+import { constellationCssVariablesResolver } from './ConstellationProvider';
+import { defaultCssVariablesResolver, type MantineColorScheme } from '@mantine/core';
+
+// #9-U8: the contrast functions keep their behavior. The wrappers count the calls.
+vi.mock('./contrast', async (importOriginal) => {
+  const original = await importOriginal<typeof import('./contrast')>();
+  return {
+    ...original,
+    contrastRatio: vi.fn(original.contrastRatio),
+    pickText: vi.fn(original.pickText),
+  };
+});
 
 const theme: MantineTheme = mergeMantineTheme(DEFAULT_THEME, constellationTheme);
 
@@ -102,39 +118,295 @@ describe('constellationTheme', () => {
 describe('constellationVariantResolver', () => {
   const input = { theme, gradient: undefined, autoContrast: undefined } as const;
 
-  // A-U2
+  // A-U2 (changed by #9: the text comes from the contrast calculation)
   it('A-U2 gives a darker text for the light variant and keeps the background', () => {
     const result = constellationVariantResolver({ ...input, variant: 'light', color: 'red' });
     const base = defaultVariantColorsResolver({ ...input, variant: 'light', color: 'red' });
-    expect(result.color).toBe('light-dark(var(--mantine-color-red-8), var(--mantine-color-red-3))');
+    expect(result.color).toBe('light-dark(var(--mantine-color-red-9), var(--mantine-color-red-3))');
     expect(result.background).toBe(base.background);
     expect(result.hover).toBe(base.hover);
   });
 
-  // A-U3
-  it('A-U3 does not change the filled variant', () => {
+  // A-U3 (changed by #9 R1: the filled values are explicit, the colors do not change)
+  it('A-U3 keeps the Mantine colors of the filled variant', () => {
     const result = constellationVariantResolver({ ...input, variant: 'filled', color: 'red' });
-    expect(result).toEqual(
-      defaultVariantColorsResolver({ ...input, variant: 'filled', color: 'red' }),
-    );
+    const base = defaultVariantColorsResolver({ ...input, variant: 'filled', color: 'red' });
+    for (const scheme of ['light', 'dark'] as const) {
+      expect(resolveResult(theme, result, scheme)).toEqual(resolveResult(theme, base, scheme));
+    }
+    expect(result.border).toBe(base.border);
   });
 
-  // A-U14
+  // A-U14 (changed by #9: the text comes from the contrast calculation)
   it('A-U14 changes the subtle variant and uses the primary color with no color', () => {
     const subtle = constellationVariantResolver({ ...input, variant: 'subtle', color: 'red' });
-    expect(subtle.color).toBe('light-dark(var(--mantine-color-red-8), var(--mantine-color-red-3))');
+    expect(subtle.color).toBe('light-dark(var(--mantine-color-red-9), var(--mantine-color-red-3))');
     const noColor = constellationVariantResolver({
       ...input,
       variant: 'light',
       color: undefined as unknown as string,
     });
     expect(noColor.color).toBe(
-      'light-dark(var(--mantine-color-constellation-8), var(--mantine-color-constellation-3))',
+      'light-dark(var(--mantine-color-constellation-9), var(--mantine-color-constellation-3))',
     );
     const shade = constellationVariantResolver({ ...input, variant: 'light', color: 'red.5' });
     expect(shade).toEqual(
       defaultVariantColorsResolver({ ...input, variant: 'light', color: 'red.5' }),
     );
+  });
+});
+
+type Scheme = Exclude<MantineColorScheme, 'auto'>;
+const VARIANTS = ['filled', 'light', 'subtle', 'outline', 'transparent', 'white'] as const;
+
+/** The CSS variables of a scheme: the Mantine values and the values of the kit. */
+function cssVariables(t: MantineTheme, scheme: Scheme): Record<string, string> {
+  const base = defaultCssVariablesResolver(t);
+  const kit = constellationCssVariablesResolver(t);
+  return { ...base.variables, ...base[scheme], ...kit.variables, ...kit[scheme] };
+}
+
+/** Splits the arguments of a CSS function at the commas of the top level. */
+function splitArgs(value: string): string[] {
+  const args: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < value.length; i += 1) {
+    if (value[i] === '(') depth += 1;
+    if (value[i] === ')') depth -= 1;
+    if (value[i] === ',' && depth === 0) {
+      args.push(value.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  args.push(value.slice(start).trim());
+  return args;
+}
+
+/** Resolves `light-dark()` and `var()` to a color value. */
+function resolveCss(value: string, scheme: Scheme, vars: Record<string, string>): string {
+  const text = value.trim();
+  const lightDark = /^light-dark\((.*)\)$/.exec(text);
+  if (lightDark) {
+    const [light = '', dark = ''] = splitArgs(lightDark[1] ?? '');
+    return resolveCss(scheme === 'light' ? light : dark, scheme, vars);
+  }
+  const variable = /^var\((--[\w-]+)\)$/.exec(text);
+  if (variable) {
+    const name = variable[1] ?? '';
+    const resolved = vars[name];
+    if (resolved === undefined) throw new Error(`No value for ${name}`);
+    return resolveCss(resolved, scheme, vars);
+  }
+  return text;
+}
+
+/** The background, the hover background and the text of a resolver result, as color values. */
+function resolveResult(t: MantineTheme, result: VariantColorResolverResult, scheme: Scheme) {
+  const vars = cssVariables(t, scheme);
+  return [result.background, result.hover, result.color].map((value) =>
+    resolveCss(value ?? 'transparent', scheme, vars),
+  );
+}
+
+function surfacesOf(t: MantineTheme, scheme: Scheme): string[] {
+  return scheme === 'light' ? [t.white, t.white] : [t.colors.dark[7] ?? '', t.colors.dark[6] ?? ''];
+}
+
+/** The text and the visible backgrounds (normal and hover) of a variant. */
+function variantColors(
+  t: MantineTheme,
+  variant: (typeof VARIANTS)[number],
+  color: string,
+  scheme: Scheme,
+  autoContrast?: boolean,
+) {
+  const vars = cssVariables(t, scheme);
+  const result = constellationVariantResolver({
+    theme: t,
+    variant,
+    color,
+    gradient: undefined,
+    autoContrast,
+  });
+  const surfaces = surfacesOf(t, scheme);
+  const backgrounds = [result.background, result.hover].map((value) =>
+    resolveCss(value ?? 'transparent', scheme, vars),
+  );
+  return {
+    text: resolveCss(result.color ?? '', scheme, vars),
+    backgrounds: visibleBackgrounds(backgrounds, surfaces),
+    raw: backgrounds,
+  };
+}
+
+describe('variant contrast (#9)', () => {
+  const input = { theme, gradient: undefined, autoContrast: undefined } as const;
+
+  // #9-U2. R1: theme `autoContrast` false with component `autoContrast` true. R3: a different
+  // primary shade in each scheme. R5: a virtual color.
+  const themes: Record<string, MantineTheme> = {
+    kit: theme,
+    'theme autoContrast false': mergeMantineTheme(theme, { autoContrast: false }),
+    'primaryShade light 5 dark 8': mergeMantineTheme(theme, {
+      primaryShade: { light: 5, dark: 8 },
+    }),
+    'virtual color': mergeMantineTheme(theme, {
+      colors: { brand: virtualColor({ name: 'brand', light: 'blue', dark: 'yellow' }) },
+    }),
+  };
+  it('#9-U2 gives each variant text 4.5:1 or more on the background and the hover background', () => {
+    const failures: string[] = [];
+    for (const [label, t] of Object.entries(themes)) {
+      for (const color of Object.keys(t.colors)) {
+        for (const variant of VARIANTS) {
+          for (const scheme of ['light', 'dark'] as const) {
+            for (const autoContrast of [undefined, false, true]) {
+              const { text, backgrounds } = variantColors(t, variant, color, scheme, autoContrast);
+              const ratio = minContrast(text, backgrounds);
+              if (!(ratio >= 4.5)) {
+                failures.push(
+                  `${label}: ${color} ${variant} ${scheme} ${String(autoContrast)}: ${ratio}`,
+                );
+              }
+            }
+          }
+        }
+      }
+    }
+    expect(failures).toEqual([]);
+  });
+
+  // #9-U2a (R1)
+  it('#9-U2a takes the filled text and background of yellow from one table', () => {
+    const t = themes['theme autoContrast false'] as MantineTheme;
+    for (const scheme of ['light', 'dark'] as const) {
+      const { text, backgrounds } = variantColors(t, 'filled', 'yellow', scheme, true);
+      expect(text.toLowerCase()).toMatch(/^#000(000)?$/);
+      expect(backgrounds[0]).toBe(t.colors.yellow?.[7]);
+      expect(minContrast(text, backgrounds)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  // #9-U2b (R3)
+  it('#9-U2b calculates the filled text with the primary shade of each scheme', () => {
+    const t = themes['primaryShade light 5 dark 8'] as MantineTheme;
+    for (const color of ['gray', 'pink', 'blue']) {
+      const { text, backgrounds } = variantColors(t, 'filled', color, 'dark');
+      expect(minContrast(text, backgrounds)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  // #9-U2c (R5)
+  it('#9-U2c gives a virtual color the values of its source color in each scheme', () => {
+    const t = themes['virtual color'] as MantineTheme;
+    for (const variant of VARIANTS) {
+      for (const [scheme, source] of [
+        ['light', 'blue'],
+        ['dark', 'yellow'],
+      ] as const) {
+        expect(variantColors(t, variant, 'brand', scheme).text).toBe(
+          variantColors(t, variant, source, scheme).text,
+        );
+      }
+    }
+  });
+
+  // #9-U3
+  it('#9-U3 changes the light text of blue in the light scheme', () => {
+    const result = constellationVariantResolver({ ...input, variant: 'light', color: 'blue' });
+    expect(result.color).not.toContain('var(--mantine-color-blue-8)');
+    const { text } = variantColors(theme, 'light', 'blue', 'light');
+    expect(contrastRatio(text, theme.colors.blue?.[1] ?? '')).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(text, theme.colors.blue?.[2] ?? '')).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // #9-U4
+  it('#9-U4 keeps shade 8 for the light text of green and orange in the light scheme', () => {
+    for (const color of ['green', 'orange']) {
+      const result = constellationVariantResolver({ ...input, variant: 'light', color });
+      expect(result.color).toMatch(
+        new RegExp(`^light-dark\\(var\\(--mantine-color-${color}-8\\),`),
+      );
+    }
+  });
+
+  // #9-U5
+  it('#9-U5 keeps the Mantine filled colors of constellation', () => {
+    const result = constellationVariantResolver({
+      ...input,
+      variant: 'filled',
+      color: 'constellation',
+    });
+    const base = defaultVariantColorsResolver({
+      ...input,
+      variant: 'filled',
+      color: 'constellation',
+    });
+    for (const scheme of ['light', 'dark'] as const) {
+      expect(resolveResult(theme, result, scheme)).toEqual(resolveResult(theme, base, scheme));
+    }
+    const { text, raw } = variantColors(theme, 'filled', 'constellation', 'light');
+    expect(raw[0]).toBe(theme.colors.constellation?.[7]);
+    expect(text.toLowerCase()).toMatch(/^#fff(fff)?$/);
+  });
+
+  // #9-U6
+  it('#9-U6 gives cyan a darker filled background with white text', () => {
+    for (const scheme of ['light', 'dark'] as const) {
+      const { text, backgrounds } = variantColors(theme, 'filled', 'cyan', scheme);
+      expect(text.toLowerCase()).toMatch(/^#fff(fff)?$/);
+      expect(contrastRatio(backgrounds[0] ?? '', '#000000')).toBeLessThan(
+        contrastRatio(theme.colors.cyan?.[7] ?? '', '#000000'),
+      );
+      expect(minContrast(text, backgrounds)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  // #9-U6a
+  it('#9-U6a gives yellow white text that passes with autoContrast false', () => {
+    for (const scheme of ['light', 'dark'] as const) {
+      const { text, backgrounds } = variantColors(theme, 'filled', 'yellow', scheme, false);
+      expect(text.toLowerCase()).toMatch(/^#fff(fff)?$/);
+      expect(minContrast(text, backgrounds)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  // #9-U7
+  it('#9-U7 keeps the Mantine result for a color with a shade and a CSS color', () => {
+    for (const color of ['red.5', '#ff0000']) {
+      for (const variant of VARIANTS) {
+        expect(constellationVariantResolver({ ...input, variant, color })).toEqual(
+          defaultVariantColorsResolver({ ...input, variant, color }),
+        );
+      }
+    }
+  });
+
+  // #9-U8
+  it('#9-U8 calculates the table one time for each theme object', () => {
+    const fresh = mergeMantineTheme(DEFAULT_THEME, constellationTheme);
+    const calls = () =>
+      vi.mocked(pickText).mock.calls.length + vi.mocked(contrastRatio).mock.calls.length;
+    const before = calls();
+    const first = getVariantTable(fresh, true);
+    constellationVariantResolver({
+      theme: fresh,
+      variant: 'light',
+      color: 'blue',
+      gradient: undefined,
+    });
+    const afterFirst = calls();
+    expect(afterFirst).toBeGreaterThan(before);
+    const second = getVariantTable(fresh, true);
+    constellationVariantResolver({
+      theme: fresh,
+      variant: 'light',
+      color: 'blue',
+      gradient: undefined,
+    });
+    expect(calls()).toBe(afterFirst);
+    expect(second).toBe(first);
   });
 });
 

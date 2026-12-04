@@ -5,16 +5,21 @@
 `ConstellationProvider` wraps `MantineProvider` with `constellationTheme` and the color scheme `auto`. It also adds `Notifications` at the position `top-right` with a limit of 5 notifications. Put it at the root of your application.
 
 ```tsx
-<ConstellationProvider theme={{ primaryColor: 'teal' }}>
+// Define the overrides one time, outside the component.
+const themeOverride: MantineThemeOverride = { primaryColor: 'teal' };
+
+<ConstellationProvider theme={themeOverride}>
   <App />
-</ConstellationProvider>
+</ConstellationProvider>;
 ```
 
-| Prop       | Type                    | Meaning                                                                                             |
-| ---------- | ----------------------- | --------------------------------------------------------------------------------------------------- |
-| `theme`    | `MantineThemeOverride`  | Optional. The kit merges it with `constellationTheme` with `mergeThemeOverrides`. Your values win.  |
-| `env`      | `'default'` or `'test'` | Optional. The default is `default`. Use `test` in unit tests. It turns off transitions and portals. |
-| `children` | `ReactNode`             | The application.                                                                                    |
+Give a stable object to the `theme` prop: a module constant, or a value of `useMemo`. The provider merges the overrides and calculates the variant colors one time for each `theme` object. An inline object (for example `theme={{ primaryColor: 'teal' }}`) is a new object at each render. Then the provider merges the theme and calculates the variant colors again at each render.
+
+| Prop       | Type                    | Meaning                                                                                                                 |
+| ---------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `theme`    | `MantineThemeOverride`  | Optional. The kit merges it with `constellationTheme` with `mergeThemeOverrides`. Your values win. Use a stable object. |
+| `env`      | `'default'` or `'test'` | Optional. The default is `default`. Use `test` in unit tests. It turns off transitions and portals.                     |
+| `children` | `ReactNode`             | The application.                                                                                                        |
 
 The provider sets these CSS variables. Then the text has a contrast of 4.5:1 or more in the two color schemes.
 
@@ -91,7 +96,30 @@ In the `red`, `green`, and `orange` tuples, shades 0 to 4 are the Mantine values
 
 ### Variant colors
 
-`constellationVariantResolver` changes the text color of the `light` and `subtle` variants to `light-dark(var(--mantine-color-<color>-8), var(--mantine-color-<color>-3))`. Mantine keeps the background. With no color, the resolver uses the primary color. A color that is not a key of `theme.colors` (for example `red.5`) keeps the Mantine result. The other variants are the Mantine result.
+`constellationVariantResolver` calculates the text color of each variant from the WCAG 2.2 contrast ratio (success criterion 1.4.3). Each variant text has a contrast of 4.5:1 or more on its background and on its hover background. This applies in the light scheme and in the dark scheme. A fixed shade cannot pass for all colors, so the resolver calculates a value for each color of `theme.colors`.
+
+- Variants: `filled`, `light`, `subtle`, `outline`, `transparent`, and `white`. The `gradient` and `default` variants are the Mantine result.
+- Backgrounds: the backgrounds are the Mantine values. A `subtle`, `transparent`, or `outline` text must also pass on the page surfaces: `#ffffff` in the light scheme, and `#242424` and `#2e2e2e` in the dark scheme. The resolver blends a background with alpha (for example the `outline` hover) over each surface first.
+- `light`, `subtle`, and `transparent`: one text value. In the light scheme, the resolver tries shade 8, shade 9, and then `darken(shade 9, n * 0.05)` with n = 1 to 20. In the dark scheme, it tries shade 3, 2, 1, 0, and then `lighten(shade 0, n * 0.05)` with n = 1 to 20. It uses the first value that passes.
+- `outline`: the text and the border use the same search. The search starts at the Mantine outline shade (shade 7 in the light scheme and shade 3 in the dark scheme).
+- `white`: the background is `#ffffff` in the two schemes. The text uses the light scheme search, from shade 7.
+- `filled`: the background is the primary shade (shade 7) and the hover is the next shade. The text is white or black (`autoContrast`). The resolver selects the text with the primary shade of each scheme. If the text does not pass, the resolver uses the first darker background where white text passes. The hover is then 10% darker than that background. With the default theme, this changes `blue` (shade 8), `cyan` (shade 9), and `teal` (shade 9). The resolver gives the background, the hover, and the text as explicit values of one calculation. The calculation uses the `autoContrast` prop of the component, or the theme value if the prop is not set.
+- If no value passes, the resolver uses the value with the highest contrast.
+- A value is `var(--mantine-color-<color>-<shade>)` when it is a shade, or an `rgb()` value.
+- With no color, the resolver uses the primary color. A virtual color (Mantine `virtualColor`) gets the values of its source color in each scheme. A color that is not a key of `theme.colors` (for example `red.5` or a CSS color) keeps the Mantine result.
+
+`ConstellationProvider` sets the Mantine variant CSS variables to the same values: `--mantine-color-<color>-light-color`, `--mantine-color-<color>-outline`, `--mantine-color-<color>-filled`, and `--mantine-color-<color>-filled-hover`, for each color and each scheme. The `--mantine-primary-color-*` variables refer to them. Components and app CSS that read these variables get the same values as the resolver. The `-filled` and `-filled-hover` variables use the `autoContrast` value of the theme. Do not read a shade variable (for example `--mantine-color-blue-8`) for variant text.
+
+The text of the `light`, `subtle`, and `transparent` variants for the semantic colors:
+
+| Color           | Light scheme       | Dark scheme       |
+| --------------- | ------------------ | ----------------- |
+| `constellation` | `constellation.9`  | `constellation.3` |
+| `green`         | `green.8`          | `green.3`         |
+| `orange`        | `orange.8`         | `orange.3`        |
+| `red`           | `red.9`            | `red.3`           |
+| `gray`          | `gray.8`           | `gray.3`          |
+| `violet`        | `rgb(90, 58, 186)` | `violet.2`        |
 
 ### Focus
 

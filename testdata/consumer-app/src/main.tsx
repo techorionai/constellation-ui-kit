@@ -14,6 +14,7 @@ import { IconLayoutDashboard } from '@tabler/icons-react';
 import { AppSpotlight } from './AppSpotlight';
 import { AuthApp } from './AuthApp';
 import { TablePage } from './TablePage';
+import { VariantsPage } from './VariantsPage';
 import {
   ActorBadge,
   AppLayout,
@@ -115,7 +116,7 @@ function HomePage() {
 
 function Demo() {
   // The demo has no router. The path selects the page.
-  const isTablePage = window.location.pathname === '/table';
+  const path = window.location.pathname;
   const [action, setAction] = useState('');
   return (
     <ConstellationProvider>
@@ -136,7 +137,13 @@ function Demo() {
               ]}
             >
               <Code data-testid="spotlight-action">action: {action}</Code>
-              {isTablePage ? <TablePage /> : <HomePage />}
+              {path === '/table' ? (
+                <TablePage />
+              ) : path === '/variants' ? (
+                <VariantsPage />
+              ) : (
+                <HomePage />
+              )}
             </AppLayout>
           </ErrorBoundary>
         </ModalsProvider>
