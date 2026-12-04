@@ -101,10 +101,11 @@ If you use TypeScript, add `/// <reference types="vite/client" />` to a `.d.ts` 
 
 1. Change the tarball URL to `v0.3.0`.
 2. Set all `@mantine/*` packages to `9.9.0`.
-3. Install the new required peers with exact versions: `@mantine/form`, `@mantine/dates`, `@mantine/modals`, `@mantine/spotlight`, `@mantine/nprogress`, `@tabler/icons-react`, and `dayjs`.
-4. Add the PostCSS setup. See "PostCSS".
-5. Put the style imports in the sequence of "Style files".
-6. Put `DatesProvider` and `ModalsProvider` in the provider tree. See "Provider tree" in [theme.md](theme.md).
-7. The kit `EmptyState` is deprecated. It still works. Move to the Mantine core `EmptyState`. See "EmptyState" in [components.md](components.md).
-8. The theme sets new component defaults. Remove the props that are now defaults, for example `withBorder` on `Paper` and `Card`. See "Component defaults" in [theme.md](theme.md).
-9. Run `npm install`, the lint, the tests, and the build of your application.
+3. Set `react` and `react-dom` to version `19.2.0` or a later `19.x` version. The peer range changes from `^19.0.0` to `^19.2.0`, because `@mantine/core` 9.9.0 needs React `^19.2.0`.
+4. Install the new required peers with exact versions: `@mantine/form`, `@mantine/dates`, `@mantine/modals`, `@mantine/spotlight`, `@mantine/nprogress`, `@tabler/icons-react`, and `dayjs`.
+5. Add the PostCSS setup. See "PostCSS".
+6. Put the style imports in the sequence of "Style files".
+7. Put `DatesProvider` and `ModalsProvider` in the provider tree. See "Provider tree" in [theme.md](theme.md).
+8. The kit `EmptyState` is deprecated. It still works. Move to the Mantine core `EmptyState`. See "EmptyState" in [components.md](components.md).
+9. The theme sets new component defaults. Remove the props that are now defaults, for example `withBorder` on `Paper` and `Card`. See "Component defaults" in [theme.md](theme.md).
+10. Run `npm install`, the lint, the tests, and the build of your application.
