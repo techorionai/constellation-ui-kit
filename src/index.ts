@@ -1,8 +1,12 @@
 export { constellationTheme } from './theme/theme';
+export { constellationComponentDefaults } from './theme/defaults';
+export { constellationVariantResolver } from './theme/variantResolver';
 export {
   ConstellationProvider,
+  constellationDatesSettings,
   type ConstellationProviderProps,
 } from './theme/ConstellationProvider';
+export { ICON_SM, ICON_MD, ICON_LG, ICON_XL, ICON_STROKE_SM, ICON_STROKE_LG } from './icons';
 export { AppLayout, type AppLayoutProps, type NavItem } from './components/AppLayout';
 export { PageHeader, type PageHeaderProps } from './components/PageHeader';
 export { ColorSchemeToggle } from './components/ColorSchemeToggle';
