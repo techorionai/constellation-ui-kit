@@ -57,7 +57,7 @@ function Shell() {
       appName="Helpdesk"
       navigate={(path) => navigate(path, { replace: true })}
     >
-      <AppLayout appName="Helpdesk" navItems={[]} headerRight={<UserMenu />}>
+      <AppLayout appName="Helpdesk" navItems={[]} userMenu={<UserMenu />}>
         <Routes>
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route
@@ -111,6 +111,38 @@ The default of `navigate` runs `history.replaceState` and then sends a `popstate
 | `logout()`              | See "Logout".                                                                                                              |
 | `stepUp(maxAge?)`       | See "Step-up".                                                                                                             |
 | `getAccessToken(opts?)` | Returns the access token. It refreshes the token when less than 60 seconds of life stay.                                   |
+| `scopes`                | The granted scopes. See "Scopes". The list is empty when `status` is not `authenticated`.                                  |
+| `hasScope(scope)`       | `true` when `status` is `authenticated` and `scopes` has `scope`.                                                          |
+
+## Scopes
+
+The UI hides an action when the user does not have its scope (guideline section 13.2). The API still checks each call. The UI check only helps the user.
+
+- The scopes come from the `scope` field of the token response (RFC 6749 section 5.1). Identity always sends it. The value is the permission keys that the access token grants: the requested scopes that the user has.
+- The kit does not read the access token claims for the scopes.
+- If the token response has no `scope` field, the list is empty. The kit does not use the requested scopes in its place. The UI then hides all gated actions. This is a deliberate fail-closed choice.
+- At each refresh, identity computes the scopes again. A role change then shows in the UI after the next refresh. If a refresh response has no `scope` field, the kit keeps the scopes of the previous tokens (RFC 6749 section 6).
+- If a refresh gives an ID token with a different `sub`, the kit clears the user, the tokens, and the scopes. The refresh rejects with `invalid_response`. The kit does not start a new login. The user sees the login button.
+- At logout, after a callback error, and after a refresh with `invalid_grant`, the list is empty.
+
+Do not compare scope strings in a page. Use `hasScope` or `ScopeGate`:
+
+```tsx
+import { ScopeGate } from '@techorionai/constellation-ui-kit';
+
+<ScopeGate scope="helpdesk:ticket:write" fallback={<Text>You can only read tickets.</Text>}>
+  <Button>Edit ticket</Button>
+</ScopeGate>;
+```
+
+| Prop       | Use                                                                             |
+| ---------- | ------------------------------------------------------------------------------- |
+| `scope`    | One scope or a list of scopes.                                                  |
+| `match`    | `all` (default): the user must have each scope. `any`: one scope is sufficient. |
+| `fallback` | The content when the user does not have the scopes. The default is nothing.     |
+| `children` | The content when the user has the scopes.                                       |
+
+An empty `scope` list always shows the `fallback`, for `all` and for `any`. An empty list is an error of the page, so the gate fails closed.
 
 ### createAuthFetch
 
@@ -125,7 +157,7 @@ The default of `navigate` runs `history.replaceState` and then sends a `popstate
 - The access token, the refresh token, and the ID token stay in the memory of the tab. The kit never writes a token to `localStorage`, `sessionStorage`, IndexedDB, or a cookie.
 - The `state`, the `nonce`, the `code_verifier`, the `max_age`, and the return path stay in `sessionStorage` from the redirect until the callback. The callback deletes the entry before the code exchange. The kit deletes an entry that is older than 10 minutes. The data has no token.
 - The kit never writes a token, a code, a `code_verifier`, or a `state` to the console or to an error message.
-- The kit checks the ID token claims `iss`, `aud`, `exp`, `iat`, `nonce`, and `azp`. It does not use the access token claims. The application API checks the access token.
+- The kit checks the ID token claims `iss`, `aud`, `exp`, `iat`, `nonce`, and `azp`. It does not use the access token claims. The scopes come from the token response. The application API checks the access token.
 - The kit does not check the ID token signature. The ID token comes directly from the token endpoint over TLS (OpenID Connect Core section 3.1.3.7).
 - The return path must start with `/` and must not start with `//` or `/\`. Any other value becomes `/`.
 
@@ -156,15 +188,15 @@ The application shows a message and calls `stepUp(error.maxAge)` when the user a
 
 `AuthError` has a `code`, an optional `description`, and `maxAge` (only for the step-up). The codes are OAuth error codes, for example:
 
-| Code                               | Cause                                                                                                           |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `invalid_scope`                    | `scopes` has no permission key of the `app` of the client.                                                      |
-| `access_denied`                    | The user or identity refused the request.                                                                       |
-| `invalid_state`                    | The callback has no matching request. The request is older than 10 minutes, or the tab has no `sessionStorage`. |
-| `invalid_grant`                    | The code or the refresh token is not valid. After a refresh, the kit starts a login.                            |
-| `invalid_response`                 | The response of identity failed a check, for example a wrong `iss` or `nonce`.                                  |
-| `login_required`                   | No user has a session. `getAccessToken` rejects with it.                                                        |
-| `insufficient_user_authentication` | Step-up. See above.                                                                                             |
+| Code                               | Cause                                                                                                             |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `invalid_scope`                    | `scopes` has no permission key of the `app` of the client.                                                        |
+| `access_denied`                    | The user or identity refused the request.                                                                         |
+| `invalid_state`                    | The callback has no matching request. The request is older than 10 minutes, or the tab has no `sessionStorage`.   |
+| `invalid_grant`                    | The code or the refresh token is not valid. After a refresh, the kit starts a login.                              |
+| `invalid_response`                 | The response of identity failed a check, for example a wrong `iss` or `nonce`, or a different `sub` at a refresh. |
+| `login_required`                   | No user has a session. `getAccessToken` rejects with it.                                                          |
+| `insufficient_user_authentication` | Step-up. See above.                                                                                               |
 
 The OAuth endpoints use the error form of RFC 6749. `AuthError` is separate from `Problem`.
 

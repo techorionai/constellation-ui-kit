@@ -20,7 +20,7 @@ The first run of the integration test needs a browser: `npx playwright install -
 2. Installs the tarball in `testdata/consumer-app/` with `npm install --no-save`, then runs `tsc` and `vite build`. The consumer app has its own committed `package-lock.json`. It does not list the kit, so a new tarball hash does not change a committed file.
 3. Runs the release pack script with a good tag and a bad tag.
 4. Serves the consumer app with `vite preview`. The preview server sends the Content Security Policy of [theme.md](theme.md).
-5. Runs the Playwright tests of the pages (`consumer-app.spec.ts`). The tests check the render, the color scheme at `DOMContentLoaded`, the network requests, and the CSP violations. They also check the accessibility with `@axe-core/playwright` in both schemes (color contrast included) and the burger button. The tests A-I2 to A-I4 check the keyboard focus outline, the `mantine-datatable` page `/table`, and the control border colors in both schemes.
+5. Runs the Playwright tests of the pages (`consumer-app.spec.ts`). The tests check the render, the color scheme at `DOMContentLoaded`, the network requests, and the CSP violations. They also check the accessibility with `@axe-core/playwright` in both schemes (color contrast included) and the burger button. The tests A-I2 to A-I4 check the keyboard focus outline, the `mantine-datatable` page `/table`, and the control border colors in both schemes. B-I3 opens the Spotlight with Ctrl+K and runs an action. B-I4 runs axe on the `ActorBadge` forms, the Spotlight button, and the `ProblemAlert` with `onRetry` in both schemes, and checks the 48px header.
 
 The consumer app uses the same Mantine version as the kit, the PostCSS setup, the CSS import sequence, and the provider tree of [theme.md](theme.md). It is the app template of the kit.
 
@@ -31,7 +31,7 @@ After step 5, the runner starts PostgreSQL (`postgres:18.7-alpine`), Valkey (`va
 1. The runner selects a free host port and maps the identity port to it, because `IDENTITY_ISSUER` must be `http://localhost:<port>` before the start. The container gets the clients file with the public client `ui-kit-demo` (app `identity`, redirect URI `http://127.0.0.1/auth/callback`, any port). The rate limits are off, because the tests make many logins from one address.
 2. The runner runs `identity setup-link` in the container and completes the setup page with Playwright. The first admin is `admin@example.com`. MFA for admins is off in this container.
 3. The runner compares the server metadata of the kit with the discovery document of identity (I13). It builds the consumer app with `VITE_ISSUER` and `VITE_CLIENT_ID` into a temporary folder and serves it with `vite preview` on `127.0.0.1`. The app and identity are on different origins, as in production.
-4. `playwright test login.spec` runs I1 to I9, I11, and I12.
+4. `playwright test login.spec` runs I1 to I9, I11, I12, B-I1, and B-I2. B-I1 and B-I2 check the granted scopes and the `ScopeGate` items of the protected page, before and after a refresh.
 5. The runner stops the containers and starts a second set (own PostgreSQL, own Valkey, and own identity) with `IDENTITY_MFA__REQUIRE_FOR_ADMINS=true`. `playwright test login-mfa.spec` runs I10. It reads the TOTP secret from the `<code>` element of `/account/totp` and computes the codes with `tests/integration/totp.mjs` (RFC 6238, SHA-1, 6 digits, 30 seconds, on `node:crypto`). A unit test checks the helper with the vectors of RFC 6238 appendix B.
 6. The runner stops all containers, also after a failure.
 
@@ -62,6 +62,30 @@ await userEvent.setup().click(screen.getByRole('button', { name: 'New ticket' })
 ```
 
 Install `@testing-library/react`, `@testing-library/dom`, and `@testing-library/user-event` as dev dependencies of the application. The unit tests A-U9 and A-U10 of the kit test the entry.
+
+### Test auth
+
+A `vi.mock` of the package entry does not change the `useAuth` call inside the kit bundle. Use the `auth` option of `renderWithProviders`, or `TestAuthProvider`, to give a fixed login state to `useAuth`, `ScopeGate`, `RequireAuth`, and `UserMenu`.
+
+| Field    | Default                                   |
+| -------- | ----------------------------------------- |
+| `status` | `'authenticated'`                         |
+| `user`   | `{ sub: 'test-user', name: 'Test User' }` |
+| `scopes` | `[]`                                      |
+
+With `auth`, the tree puts `TestAuthProvider` inside `ModalsProvider` and around `ui`. This is the position of `AuthProvider` in guideline section 2.4. Without `auth`, the tree does not change.
+
+The test controller makes no network call. `login`, `logout`, and `stepUp` resolve and do nothing. `getAccessToken` resolves with `'test-token'`. `hasScope` gives `false` when `status` is not `authenticated`.
+
+```tsx
+import { renderWithProviders, screen } from '@techorionai/constellation-ui-kit/testing';
+
+renderWithProviders(<TicketActions />, { auth: { scopes: ['helpdesk:ticket:read'] } });
+expect(screen.queryByRole('button', { name: 'Edit ticket' })).not.toBeInTheDocument();
+expect(screen.getByText('You can only read tickets.')).toBeVisible();
+```
+
+`TestAuthProvider` takes the same fields as props. Use it in a `wrapper` when the test needs another order.
 
 ## CI
 

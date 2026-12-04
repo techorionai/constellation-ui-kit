@@ -4,25 +4,115 @@ All components must be inside `ConstellationProvider`.
 
 ## AppLayout
 
-Application shell. It has a header with the application name, `ColorSchemeToggle`, and a slot for the user menu. It has a navbar with links. On a small screen the navbar folds and a burger button opens it. The component does not depend on a router.
+Application shell (guideline section 5.1). It has a header, a navbar with links, and the main area. On a small screen the navbar folds and a burger button opens it. The component does not depend on a router.
 
-| Prop          | Type                       | Meaning                                                         |
-| ------------- | -------------------------- | --------------------------------------------------------------- |
-| `appName`     | `string`                   | Name in the header.                                             |
-| `navItems`    | `{ label, path, icon? }[]` | Navigation links. `icon` is a `ReactNode`.                      |
-| `renderLink`  | `(item) => ReactNode`      | Renders one link. Use it for a router link. Default: plain `a`. |
-| `headerRight` | `ReactNode`                | Slot at the right of the header, for example a user menu.       |
+The header is 48px high. The header items are in this order:
+
+1. The `Burger`, below the `sm` breakpoint only.
+2. `appIcon`.
+3. The app name.
+4. The `SpotlightButton`, when `withSpotlight` is `true`.
+5. `headerRight`.
+6. `ColorSchemeToggle`.
+7. `userMenu`.
+
+| Prop            | Type                       | Meaning                                                                                        |
+| --------------- | -------------------------- | ---------------------------------------------------------------------------------------------- |
+| `appName`       | `string`                   | Name in the header.                                                                            |
+| `navItems`      | `{ label, path, icon? }[]` | Navigation links. `icon` is a `ReactNode`. Use a Tabler icon with `ICON_SM`, `ICON_STROKE_SM`. |
+| `renderLink`    | `(item) => ReactNode`      | Renders one link. Use it for a router link. Default: plain `a`.                                |
+| `appIcon`       | `ReactNode`                | The app icon before the name. Use a Tabler icon with `ICON_MD`, `ICON_STROKE_SM`.              |
+| `withSpotlight` | `boolean`                  | Shows the `SpotlightButton`. Default: `false`. The app must mount its own `Spotlight`.         |
+| `headerRight`   | `ReactNode`                | Slot for other header items, before `ColorSchemeToggle`.                                       |
+| `userMenu`      | `ReactNode`                | Slot at the end of the header. Put `UserMenu` here.                                            |
 
 ```tsx
+import { IconTicket } from '@tabler/icons-react';
+import { ICON_MD, ICON_STROKE_SM } from '@techorionai/constellation-ui-kit';
+
 <AppLayout
   appName="Helpdesk"
+  appIcon={<IconTicket size={ICON_MD} stroke={ICON_STROKE_SM} aria-hidden="true" />}
+  withSpotlight
   navItems={[{ label: 'Tickets', path: '/tickets' }]}
   renderLink={(item) => <NavLink to={item.path}>{item.label}</NavLink>}
-  headerRight={<UserMenu />}
+  userMenu={<UserMenu />}
 >
   {children}
-</AppLayout>
+</AppLayout>;
 ```
+
+Upgrade from `v0.3.0`: move `UserMenu` from `headerRight` to `userMenu`. The header height changes from 60px to 48px, so the content of each page moves up by 12px.
+
+### Navigation progress
+
+`AppLayout` renders the one `NavigationProgress` of `@mantine/nprogress` for the app. Do not mount a second `NavigationProgress`. Start and complete the bar with `nprogress` of `@mantine/nprogress`, for example at a route change:
+
+```tsx
+import { nprogress } from '@mantine/nprogress';
+
+nprogress.start();
+// ...
+nprogress.complete();
+```
+
+Import `@mantine/nprogress/styles.css` (see [install.md](install.md)).
+
+## SpotlightButton
+
+The header button that opens the Spotlight of the app (guideline sections 5.1 and 5.6). `AppLayout` shows it when `withSpotlight` is `true`. You can also use it alone.
+
+- At the `sm` breakpoint and above, it is a `Button` with `IconSearch`, the text "Search", and the keys "Ctrl" and "K".
+- Below the `sm` breakpoint, it is an `ActionIcon` with `IconSearch` and the accessible name "Search".
+- It calls `spotlight.open()` of `@mantine/spotlight`.
+
+Each app mounts its own `Spotlight` with its own actions, one time, outside `AppLayout`. Without a `Spotlight`, the button does nothing. Import `@mantine/spotlight/styles.css`.
+
+```tsx
+import { Spotlight } from '@mantine/spotlight';
+
+<>
+  <Spotlight actions={actions} shortcut="mod + K" nothingFound="Nothing found" />
+  <AppLayout appName="Helpdesk" withSpotlight navItems={navItems}>
+    {children}
+  </AppLayout>
+</>;
+```
+
+## ActorBadge
+
+Shows the actor of a change (guideline section 13.3). The `actor` prop is `{ type, id, name? }`. The badge variant and size come from the theme defaults.
+
+| Type       | Color    | Icon               |
+| ---------- | -------- | ------------------ |
+| `user`     | `gray`   | `IconUser`         |
+| `agent`    | `violet` | `IconRobot`        |
+| `service`  | `gray`   | `IconServer`       |
+| `workflow` | `gray`   | `IconRoute`        |
+| Other      | `gray`   | `IconQuestionMark` |
+
+- The icons have the size `ICON_SM` and the stroke `ICON_STROKE_SM`.
+- The label is the `name`. Without a `name`, the label is the type word and the first 8 characters of `id`, for example "User 1a2b3c4d". A tooltip then shows the full `id`.
+- An unknown type does not cause an error. The label is the `name`, or "Unknown actor" without a `name`. The tooltip shows "Unknown actor" and the `id`.
+- The badge has the role `img` and an accessible name with the type and the name or the full `id`.
+- The kit does not get user names from identity. The app gives the `name`.
+
+The three forms:
+
+| Form     | Props                 | Text                            |
+| -------- | --------------------- | ------------------------------- |
+| Single   | `actor`               | `<actor>`                       |
+| For      | `actor`, `forActor`   | `<actor> for <forActor>`        |
+| Approved | `actor`, `approvedBy` | `<approvedBy> approved <actor>` |
+
+```tsx
+<ActorBadge
+  actor={{ type: 'agent', id: agentId, name: 'Triage agent' }}
+  forActor={{ type: 'user', id: sub, name: userName }}
+/>
+```
+
+Use `forActor` when a call has a subject and an actor (`sub` and `act`). Use `approvedBy` when a user approved a call that an agent proposed.
 
 ## PageHeader
 
@@ -115,8 +205,10 @@ A sortable header of `mantine-datatable` has the role `button`. A click on a new
 
 Shows a `Problem`: the title, the detail, the field errors as a list, and the request ID with a copy button. It never shows a stack or a raw body.
 
+The optional `onRetry` prop adds a "Try again" button (guideline section 8.3). The button shows only for the status 0, 408, 429, and 500 to 599. For other statuses, for example 403 and 422, a retry gives the same error, so the button does not show.
+
 ```tsx
-<ProblemAlert problem={problem} />
+if (query.isError) return <ProblemAlert problem={query.error} onRetry={query.refetch} />;
 ```
 
 ## ConfirmAction
@@ -152,7 +244,11 @@ The page for a user who is not logged in. It shows the `appName` of `AuthProvide
 
 ### UserMenu
 
-Avatar with the initials of the user. The menu shows the name and the email, a link "Account security" to `<issuer>/account/security` (it opens on the identity origin), and "Log out". It renders nothing when no user is logged in. Use it for `headerRight` of `AppLayout`.
+Avatar with the initials of the user. The menu shows the name and the email, a link "Account security" to `<issuer>/account/security` (it opens on the identity origin), and "Log out". It renders nothing when no user is logged in. Use it for `userMenu` of `AppLayout`.
+
+### ScopeGate
+
+Shows its children only when the user has the scopes. See "Scopes" in [login.md](login.md).
 
 ### RequireAuth
 

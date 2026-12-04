@@ -9,7 +9,7 @@ The kit is not in a package registry. Each release has a tarball. Add the tarbal
 ```json
 {
   "dependencies": {
-    "@techorionai/constellation-ui-kit": "https://github.com/techorionai/constellation-ui-kit/releases/download/v0.3.0/techorionai-constellation-ui-kit-0.3.0.tgz"
+    "@techorionai/constellation-ui-kit": "https://github.com/techorionai/constellation-ui-kit/releases/download/v0.4.0/techorionai-constellation-ui-kit-0.4.0.tgz"
   }
 }
 ```
@@ -41,6 +41,8 @@ export default defineConfig({ plugins: [react(), constellationColorScheme()] });
 import '@mantine/core/styles.css';
 import '@mantine/dates/styles.css';
 import '@mantine/notifications/styles.css';
+import '@mantine/spotlight/styles.css';
+import '@mantine/nprogress/styles.css';
 import '@techorionai/constellation-ui-kit/styles.css';
 import { DatesProvider } from '@mantine/dates';
 import { ModalsProvider } from '@mantine/modals';
@@ -84,7 +86,7 @@ import {
   scopes={['helpdesk:ticket:read']}
   appName="Helpdesk"
 >
-  <AppLayout appName="Helpdesk" navItems={[]} headerRight={<UserMenu />}>
+  <AppLayout appName="Helpdesk" navItems={[]} userMenu={<UserMenu />}>
     {/* Render AuthCallback at /auth/callback. Put protected pages in RequireAuth. */}
   </AppLayout>
 </AuthProvider>;
