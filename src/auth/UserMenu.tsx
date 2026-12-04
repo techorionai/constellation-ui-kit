@@ -14,7 +14,7 @@ export function UserMenu() {
   const { status, user, logout } = useAuth();
   if (status !== 'authenticated' || !user) return null;
   return (
-    <Menu position="bottom-end" withinPortal>
+    <Menu position="bottom-end">
       <Menu.Target>
         <UnstyledButton aria-label="User menu">
           <Avatar color="blue" radius="xl" aria-hidden="true">
