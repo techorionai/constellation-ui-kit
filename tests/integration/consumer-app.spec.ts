@@ -14,6 +14,18 @@ async function collectCspViolations(page: Page) {
   });
 }
 
+/** Resolve a CSS color value to the computed `rgb()` form in the current color scheme. */
+async function resolveColor(page: Page, value: string) {
+  return page.evaluate((css) => {
+    const probe = document.createElement('div');
+    probe.style.color = css;
+    document.body.append(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  }, value);
+}
+
 async function setScheme(page: Page, scheme: 'light' | 'dark') {
   await page.addInitScript((value) => {
     window.localStorage.setItem('mantine-color-scheme-value', value);
@@ -116,4 +128,109 @@ test.describe('consumer app', () => {
     await link.click();
     await expect(page).toHaveURL(/#users$/);
   });
+
+  // A-I2
+  for (const [scheme, shade] of [
+    ['light', 7],
+    ['dark', 4],
+  ] as const) {
+    test(`A-I2 shows the kit focus outline on keyboard focus in the ${scheme} scheme`, async ({
+      page,
+    }) => {
+      await collectCspViolations(page);
+      await setScheme(page, scheme);
+      await page.goto('/');
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await page.keyboard.press('Tab');
+      const focused = page.locator(':focus');
+      await expect(focused).toHaveRole('button');
+      await expect(focused).toHaveClass(/constellation-focus/);
+      const outline = await focused.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return { color: style.outlineColor, style: style.outlineStyle, width: style.outlineWidth };
+      });
+      expect(outline.style).toBe('solid');
+      expect(outline.width).toBe('2px');
+      expect(outline.color).toBe(
+        await resolveColor(page, `var(--mantine-color-constellation-${shade})`),
+      );
+      const violations = await page.evaluate(
+        () => (window as unknown as { __csp: string[] }).__csp,
+      );
+      expect(violations).toEqual([]);
+    });
+  }
+
+  // A-I3
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`A-I3 sorts and pages the mantine-datatable page in the ${scheme} scheme`, async ({
+      page,
+    }) => {
+      await collectCspViolations(page);
+      await setScheme(page, scheme);
+      const errors: string[] = [];
+      page.on('console', (message) => {
+        if (message.type() === 'error') errors.push(message.text());
+      });
+      page.on('pageerror', (error) => errors.push(error.message));
+      await page.goto('/table');
+      await expect(page.getByRole('heading', { level: 1, name: 'Ticket table' })).toBeVisible();
+      const table = page.getByRole('table');
+      const firstCell = table.locator('tbody tr').first().locator('td').first();
+      await expect(table.locator('tbody tr')).toHaveCount(10);
+      await expect(firstCell).toHaveText('1001');
+
+      // mantine-datatable gives a sortable header the role button. A click on a new column keeps
+      // the sort direction. A second click on the same column changes the direction.
+      const subject = table.getByRole('button', { name: /^Subject/ });
+      const firstRow = table.locator('tbody tr').first();
+      await subject.click();
+      await expect(subject).toHaveAccessibleName(/Sorted ascending/);
+      await expect(firstRow).toContainText('Ticket subject 01');
+      await subject.click();
+      await expect(subject).toHaveAccessibleName(/Sorted descending/);
+      await expect(firstRow).toContainText('Ticket subject 30');
+
+      await page.getByRole('button', { name: '2', exact: true }).click();
+      await expect(firstRow).toContainText('Ticket subject 20');
+      await expect(table.locator('tbody tr')).toHaveCount(10);
+
+      const all = await new AxeBuilder({ page }).analyze();
+      expect(all.violations).toEqual([]);
+      const violations = await page.evaluate(
+        () => (window as unknown as { __csp: string[] }).__csp,
+      );
+      expect(violations).toEqual([]);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  // A-I4
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`A-I4 passes color contrast and keeps the state borders in the ${scheme} scheme`, async ({
+      page,
+    }) => {
+      await setScheme(page, scheme);
+      await page.goto('/');
+      await expect(page.locator('html')).toHaveAttribute('data-mantine-color-scheme', scheme);
+      await expect(page.getByRole('heading', { name: 'Token check' })).toBeVisible();
+      const contrast = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
+      expect(contrast.violations).toEqual([]);
+
+      const borderOf = (label: string) =>
+        page.getByLabel(label).evaluate((element) => getComputedStyle(element).borderTopColor);
+      const controlBorder = await resolveColor(
+        page,
+        scheme === 'light' ? 'var(--mantine-color-gray-6)' : 'var(--mantine-color-dark-2)',
+      );
+      expect(await borderOf('Default input')).toBe(controlBorder);
+      expect(await borderOf('Error input')).toBe(
+        await resolveColor(page, 'var(--mantine-color-error)'),
+      );
+      const primary = await resolveColor(page, 'var(--mantine-primary-color-filled)');
+      await page.getByLabel('Focus input').focus();
+      await expect.poll(() => borderOf('Focus input')).toBe(primary);
+      expect(await borderOf('Checked box')).toBe(primary);
+    });
+  }
 });

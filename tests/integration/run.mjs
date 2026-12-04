@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Integration runner. See docs/development.md.
-// 1. Pack the kit and check the tarball (I1).
-// 2. Install the tarball in testdata/consumer-app and build the app (I2).
+// 1. Pack the kit and check the tarball (I1, A-I1).
+// 2. Install the tarball in testdata/consumer-app and build the app (I2, A-I1).
 // 3. Run the release pack tests (I7).
-// 4. Serve the app with the CSP and run Playwright (I3 to I6, I8, I9).
+// 4. Serve the app with the CSP and run Playwright (I3 to I6, I8, I9, A-I2 to A-I4).
 // 5. Start PostgreSQL, Valkey, and identity with testcontainers. Run the login tests
 //    (login I1 to I9, I11, I12, and I13 of the login plan). Then run the MFA test (login I10)
-//    with a second set of containers. login I14 is in step 1.
+//    with a second set of containers. login I14 is in step 1. These tests are also A-I5.
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
@@ -199,6 +199,9 @@ try {
     'package/dist/color-scheme.js',
     'package/dist/vite.js',
     'package/dist/vite.d.ts',
+    // A-I1: the testing entry.
+    'package/dist/testing.js',
+    'package/dist/testing.d.ts',
   ]) {
     if (!listing.includes(file)) fail(`The tarball has no ${file}`);
   }
@@ -220,8 +223,20 @@ try {
     spec.startsWith('node:') ||
     [...peers, ...dependencies].some((name) => spec === name || spec.startsWith(`${name}/`));
   const imported = new Set();
+  // A-I1: the path data of the Tabler icons that the kit uses. No file of dist/ may copy it.
+  const iconPaths = ['IconSun', 'IconMoon'].flatMap((name) => {
+    const source = readFileSync(
+      join(root, 'node_modules', '@tabler', 'icons-react', 'dist', 'esm', 'icons', `${name}.mjs`),
+      'utf8',
+    );
+    return [...source.matchAll(/"d":\s*"([^"]+)"/g)].map((match) => match[1]);
+  });
+  if (iconPaths.length === 0) fail('A-I1: no path data found for IconSun and IconMoon');
   for (const file of listing.filter((name) => /^package\/dist\/.*\.js$/.test(name))) {
     const code = capture('tar', ['-xzOf', basename(tarball), file], { cwd: packDir });
+    for (const d of iconPaths) {
+      if (code.includes(d)) fail(`A-I1: ${file} has a copy of the Tabler icon path ${d}`);
+    }
     for (const match of code.matchAll(/(?:\bfrom|\bimport)\s*\(?\s*["']([^"']+)["']/g)) {
       if (!allowedImport(match[1]))
         fail(`${file} imports ${match[1]}. It is not a peer package or a dependency.`);
@@ -241,7 +256,7 @@ try {
   if (/class OperationProcessingError|function generateRandomCodeVerifier\(/.test(indexJs)) {
     fail('dist/index.js has a copy of oauth4webapi');
   }
-  for (const spec of ['react/jsx-runtime', '@mantine/core']) {
+  for (const spec of ['react/jsx-runtime', '@mantine/core', '@tabler/icons-react']) {
     if (!imported.has(spec)) fail(`dist does not import ${spec} as an external package`);
   }
 
