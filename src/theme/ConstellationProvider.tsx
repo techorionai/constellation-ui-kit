@@ -3,8 +3,10 @@ import {
   MantineProvider,
   mergeThemeOverrides,
   type CSSVariablesResolver,
+  type MantineProviderProps,
   type MantineThemeOverride,
 } from '@mantine/core';
+import type { DatesProviderSettings } from '@mantine/dates';
 import { Notifications } from '@mantine/notifications';
 import { constellationTheme } from './theme';
 
@@ -15,22 +17,46 @@ const cssVariablesResolver: CSSVariablesResolver = () => ({
   dark: { '--mantine-color-dimmed': 'var(--mantine-color-dark-1)' },
 });
 
+/** The position of the notifications (guideline section 10.2). */
+export const NOTIFICATIONS_POSITION = 'top-right';
+/** The maximum number of notifications on the screen at the same time (guideline section 10.2). */
+export const NOTIFICATIONS_LIMIT = 5;
+
+/**
+ * Settings for `DatesProvider` of `@mantine/dates` (guideline section 2.4).
+ * Use `<DatesProvider settings={constellationDatesSettings}>`.
+ */
+export const constellationDatesSettings = {
+  locale: 'en',
+  firstDayOfWeek: 1,
+} as const satisfies DatesProviderSettings;
+
 export interface ConstellationProviderProps {
   children?: ReactNode;
   /** Theme overrides. They merge with `constellationTheme`. */
   theme?: MantineThemeOverride;
+  /**
+   * The Mantine environment. Use `test` in unit tests. It turns off transitions and portals.
+   * The default is `default`.
+   */
+  env?: MantineProviderProps['env'];
 }
 
 /** Wraps `MantineProvider` with the kit theme, the color scheme `auto`, and notifications. */
-export function ConstellationProvider({ children, theme }: ConstellationProviderProps) {
+export function ConstellationProvider({
+  children,
+  theme,
+  env = 'default',
+}: ConstellationProviderProps) {
   const merged = theme ? mergeThemeOverrides(constellationTheme, theme) : constellationTheme;
   return (
     <MantineProvider
       theme={merged}
       defaultColorScheme="auto"
       cssVariablesResolver={cssVariablesResolver}
+      env={env}
     >
-      <Notifications />
+      <Notifications position={NOTIFICATIONS_POSITION} limit={NOTIFICATIONS_LIMIT} />
       {children}
     </MantineProvider>
   );

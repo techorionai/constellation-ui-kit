@@ -1,0 +1,57 @@
+/*
+ * Global kit classes. This file is not a CSS module, so the build keeps the class names.
+ * The kit styles.css loads after the Mantine styles (guideline 2.3).
+ */
+
+/* Guideline 3.6: the keyboard focus outline. */
+.constellation-focus:focus-visible {
+  outline: 2px solid
+    light-dark(var(--mantine-color-constellation-7), var(--mantine-color-constellation-4));
+  outline-offset: 2px;
+}
+
+/*
+ * Guideline 3.2 and 3.7: the `border-control` color for controls (WCAG 1.4.11, 3:1).
+ * The rules change only the default state. The error, success, focus, checked, indeterminate,
+ * and disabled states keep the Mantine colors.
+ */
+:root {
+  --constellation-border-control: light-dark(
+    var(--mantine-color-gray-6),
+    var(--mantine-color-dark-2)
+  );
+}
+
+/* Input, Textarea, Select, and the other inputs: set the Mantine border variable. */
+.constellation-border-control[data-variant='default']:not(
+    [data-error],
+    [data-success],
+    :focus,
+    :focus-within
+  ) {
+  --input-bd: var(--constellation-border-control);
+}
+
+/* Checkbox. */
+:root
+  .constellation-border-control[type='checkbox']:not(
+    :checked,
+    [data-indeterminate],
+    [data-error],
+    :disabled
+  ) {
+  border-color: var(--constellation-border-control);
+}
+
+/* Radio. */
+:root .constellation-border-control[type='radio']:not(:checked, [data-error], :disabled) {
+  border-color: var(--constellation-border-control);
+}
+
+/*
+ * Switch. The Mantine track has no border, so an inset shadow draws the edge. The size of the
+ * track does not change.
+ */
+input:not(:checked, :disabled, [data-disabled]) + .constellation-border-control:not([data-error]) {
+  box-shadow: inset 0 0 0 calc(0.0625rem * var(--mantine-scale)) var(--constellation-border-control);
+}
