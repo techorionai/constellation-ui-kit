@@ -9,16 +9,25 @@ The kit is not in a package registry. Each release has a tarball. Add the tarbal
 ```json
 {
   "dependencies": {
-    "@techorionai/constellation-ui-kit": "https://github.com/techorionai/constellation-ui-kit/releases/download/v0.1.0/techorionai-constellation-ui-kit-0.1.0.tgz"
+    "@techorionai/constellation-ui-kit": "https://github.com/techorionai/constellation-ui-kit/releases/download/v0.3.0/techorionai-constellation-ui-kit-0.3.0.tgz"
   }
 }
 ```
 
-Then run `npm install`. npm writes the `integrity` hash to `package-lock.json`. See [docs/install.md](docs/install.md) for the peer dependencies and the update steps.
+Install the required peers with exact versions. All `@mantine/*` packages must have the same version as the kit (`9.9.0`):
+
+```sh
+npm install --save-exact react react-dom @mantine/core@9.9.0 @mantine/hooks@9.9.0 \
+  @mantine/notifications@9.9.0 @mantine/form@9.9.0 @mantine/dates@9.9.0 @mantine/modals@9.9.0 \
+  @mantine/spotlight@9.9.0 @mantine/nprogress@9.9.0 @tabler/icons-react dayjs
+npm install --save-dev --save-exact postcss postcss-preset-mantine postcss-simple-vars
+```
+
+Then run `npm install`. npm writes the `integrity` hash to `package-lock.json`. See [docs/install.md](docs/install.md) for the peer dependencies, the PostCSS setup, and the update steps.
 
 ## Use
 
-Import the three style files one time. Use the Vite plugin so the color scheme is set before the first paint.
+Import the style files one time, in the sequence of [docs/install.md](docs/install.md). Use the Vite plugin so the color scheme is set before the first paint.
 
 ```ts
 // vite.config.ts
@@ -30,16 +39,28 @@ export default defineConfig({ plugins: [react(), constellationColorScheme()] });
 ```tsx
 // main.tsx
 import '@mantine/core/styles.css';
+import '@mantine/dates/styles.css';
 import '@mantine/notifications/styles.css';
 import '@techorionai/constellation-ui-kit/styles.css';
-import { AppLayout, ConstellationProvider, PageHeader } from '@techorionai/constellation-ui-kit';
+import { DatesProvider } from '@mantine/dates';
+import { ModalsProvider } from '@mantine/modals';
+import {
+  AppLayout,
+  ConstellationProvider,
+  constellationDatesSettings,
+  PageHeader,
+} from '@techorionai/constellation-ui-kit';
 
 function App() {
   return (
     <ConstellationProvider>
-      <AppLayout appName="Helpdesk" navItems={[{ label: 'Tickets', path: '/tickets' }]}>
-        <PageHeader title="Tickets" />
-      </AppLayout>
+      <DatesProvider settings={constellationDatesSettings}>
+        <ModalsProvider>
+          <AppLayout appName="Helpdesk" navItems={[{ label: 'Tickets', path: '/tickets' }]}>
+            <PageHeader title="Tickets" />
+          </AppLayout>
+        </ModalsProvider>
+      </DatesProvider>
     </ConstellationProvider>
   );
 }
@@ -74,10 +95,10 @@ See [docs/login.md](docs/login.md) for the client registration, the callback rou
 ## Documentation
 
 - [Install](docs/install.md)
-- [Theme, color scheme, and Content Security Policy](docs/theme.md)
+- [Theme, provider tree, color scheme, and Content Security Policy](docs/theme.md)
 - [Login on identity](docs/login.md)
-- [Components and API errors](docs/components.md)
-- [Development, tests, and release](docs/development.md)
+- [Components, icons, data tables, and API errors](docs/components.md)
+- [Development, tests, the testing entry, and release](docs/development.md)
 
 ## License
 

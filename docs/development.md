@@ -16,11 +16,13 @@ The first run of the integration test needs a browser: `npx playwright install -
 
 `tests/integration/run.mjs` does these steps:
 
-1. Packs the kit with `npm pack`. The `prepack` script builds `dist/`. The runner checks the file list of the tarball and checks that `dist/index.js` has no URL import and no copy of React, Mantine, or `oauth4webapi`. The packed `package.json` must list `oauth4webapi` with an exact version in `dependencies` (I14).
+1. Packs the kit with `npm pack`. The `prepack` script builds `dist/`. The runner checks the file list of the tarball (with `dist/testing.js` and `dist/testing.d.ts`) and checks that `dist/index.js` has no URL import and no copy of React, Mantine, or `oauth4webapi`. `@tabler/icons-react` must be an external import, and no file of `dist/` may have the SVG path data of `IconSun` or `IconMoon` (A-I1). The packed `package.json` must list `oauth4webapi` with an exact version in `dependencies` (I14).
 2. Installs the tarball in `testdata/consumer-app/` with `npm install --no-save`, then runs `tsc` and `vite build`. The consumer app has its own committed `package-lock.json`. It does not list the kit, so a new tarball hash does not change a committed file.
 3. Runs the release pack script with a good tag and a bad tag.
 4. Serves the consumer app with `vite preview`. The preview server sends the Content Security Policy of [theme.md](theme.md).
-5. Runs the Playwright tests of the pages (`consumer-app.spec.ts`): render, color scheme at `DOMContentLoaded`, network requests, CSP violations, accessibility with `@axe-core/playwright` in both schemes (color contrast included), and the burger button.
+5. Runs the Playwright tests of the pages (`consumer-app.spec.ts`). The tests check the render, the color scheme at `DOMContentLoaded`, the network requests, and the CSP violations. They also check the accessibility with `@axe-core/playwright` in both schemes (color contrast included) and the burger button. The tests A-I2 to A-I4 check the keyboard focus outline, the `mantine-datatable` page `/table`, and the control border colors in both schemes.
+
+The consumer app uses the same Mantine version as the kit, the PostCSS setup, the CSS import sequence, and the provider tree of [theme.md](theme.md). It is the app template of the kit.
 
 ### Login tests
 
@@ -36,6 +38,30 @@ After step 5, the runner starts PostgreSQL (`postgres:18.7-alpine`), Valkey (`va
 The time limit of the `integration` job is 45 minutes (`integration-timeout-minutes` in `ci.yml`). The job pulls three images and runs two identity instances. The default limit of `frontend.yml` is 30 minutes.
 
 To run only the login tests of an existing build, use the `UI_KIT_*` variables that `run.mjs` sets for Playwright. The easier way is `npm run test:integration`.
+
+## Testing entry
+
+The entry `@techorionai/constellation-ui-kit/testing` is for the unit tests of an application. The source is `src/testing/index.tsx`. The build writes `dist/testing.js` and `dist/testing.d.ts` from `src/testing.ts`. Testing Library is external in the build.
+
+`renderWithProviders(ui, options)` renders `ui` in this tree: `ConstellationProvider env="test"`, then the `wrapper` option, then `DatesProvider` with `constellationDatesSettings`, then `ModalsProvider`. Use `wrapper` for `QueryClientProvider` and the router of the application. The other options are the render options of Testing Library. The entry also exports all functions of `@testing-library/react` and `userEvent`.
+
+```tsx
+import { renderWithProviders, screen, userEvent } from '@techorionai/constellation-ui-kit/testing';
+
+function Wrapper({ children }: { children: React.ReactNode }) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return (
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>{children}</MemoryRouter>
+    </QueryClientProvider>
+  );
+}
+
+renderWithProviders(<TicketsPage />, { wrapper: Wrapper });
+await userEvent.setup().click(screen.getByRole('button', { name: 'New ticket' }));
+```
+
+Install `@testing-library/react`, `@testing-library/dom`, and `@testing-library/user-event` as dev dependencies of the application. The unit tests A-U9 and A-U10 of the kit test the entry.
 
 ## CI
 
@@ -60,4 +86,4 @@ After `gh release create`, do these steps:
 
 ## Dependencies
 
-All dependencies have exact versions. `oauth4webapi` is the only run-time dependency of the kit. ESLint is at version 9 because `eslint-plugin-jsx-a11y` does not support ESLint 10 yet.
+All dependencies have exact versions. `oauth4webapi` is the only run-time dependency of the kit. The dev dependencies have each required Mantine peer at `9.9.0`. The kit does not install the optional Mantine peers, because the kit code does not use them. `postcss.config.cjs` has the PostCSS setup of [install.md](install.md). ESLint is at version 9 because `eslint-plugin-jsx-a11y` does not support ESLint 10 yet.

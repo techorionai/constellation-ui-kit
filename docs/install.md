@@ -10,7 +10,7 @@ Each GitHub release has two files:
 Use the tarball URL as the version of the package in `package.json`:
 
 ```json
-"@techorionai/constellation-ui-kit": "https://github.com/techorionai/constellation-ui-kit/releases/download/v0.1.0/techorionai-constellation-ui-kit-0.1.0.tgz"
+"@techorionai/constellation-ui-kit": "https://github.com/techorionai/constellation-ui-kit/releases/download/v0.3.0/techorionai-constellation-ui-kit-0.3.0.tgz"
 ```
 
 A public GitHub release needs no account, no token, and no registry login.
@@ -27,28 +27,84 @@ A public GitHub release needs no account, no token, and no registry login.
 
 ## Peer dependencies
 
-The kit does not include React or Mantine. Your application must have one copy of each:
+The kit does not include React, Mantine, the icons, or `dayjs`. Your application must have one copy of each. Install each required peer with an exact version. All `@mantine/*` packages must have the same version. Use the Mantine version of the kit: `9.9.0`. Each Mantine package pins the exact version of its Mantine peers, so a different version gives an `ERESOLVE` error.
 
-| Package                  | Range     |
-| ------------------------ | --------- |
-| `react`, `react-dom`     | `^19.0.0` |
-| `@mantine/core`          | `^9.0.0`  |
-| `@mantine/hooks`         | `^9.0.0`  |
-| `@mantine/notifications` | `^9.0.0`  |
-| `vite` (optional)        | `>=6`     |
+| Package                                                                        | Range     | Required |
+| ------------------------------------------------------------------------------ | --------- | -------- |
+| `react`, `react-dom`                                                           | `^19.2.0` | Yes      |
+| `@mantine/core`, `@mantine/hooks`                                              | `^9.9.0`  | Yes      |
+| `@mantine/notifications`, `@mantine/form`, `@mantine/dates`, `@mantine/modals` | `^9.9.0`  | Yes      |
+| `@mantine/spotlight`, `@mantine/nprogress`                                     | `^9.9.0`  | Yes      |
+| `@tabler/icons-react`                                                          | `^3.0.0`  | Yes      |
+| `dayjs`                                                                        | `^1.11.0` | Yes      |
+| `@mantine/charts`, `@mantine/dropzone`, `@mantine/code-highlight`              | `^9.9.0`  | No       |
+| `@mantine/tiptap`, `@mantine/schedule`                                         | `^9.9.0`  | No       |
+| `@testing-library/react`                                                       | `^16.0.0` | No       |
+| `@testing-library/dom`                                                         | `^10.0.0` | No       |
+| `@testing-library/user-event`                                                  | `^14.0.0` | No       |
+| `vite`                                                                         | `>=6`     | No       |
 
-`vite` is a peer dependency only for the `@techorionai/constellation-ui-kit/vite` plugin.
+If you do not install a required peer, npm installs it at a version that you did not select. Install an optional peer only if your application uses it. npm checks the version of an optional peer when it is installed.
+
+- `vite` is a peer dependency only for the `@techorionai/constellation-ui-kit/vite` plugin.
+- The Testing Library packages are peer dependencies only for the `@techorionai/constellation-ui-kit/testing` entry. Install them as dev dependencies.
+- `mantine-datatable` is not a peer dependency. See "Data tables" in [components.md](components.md).
 
 A new Mantine major version is a new minor version of the kit before `v1.0.0`.
 
+## PostCSS
+
+Install `postcss`, `postcss-preset-mantine`, and `postcss-simple-vars` as dev dependencies. Add `postcss.config.cjs` to the root of your application. The breakpoints must be the same as `theme.breakpoints`.
+
+```js
+module.exports = {
+  plugins: {
+    'postcss-preset-mantine': {},
+    'postcss-simple-vars': {
+      variables: {
+        'mantine-breakpoint-xs': '36em',
+        'mantine-breakpoint-sm': '48em',
+        'mantine-breakpoint-md': '62em',
+        'mantine-breakpoint-lg': '75em',
+        'mantine-breakpoint-xl': '88em',
+      },
+    },
+  },
+};
+```
+
+Use the extension `.cjs` if `package.json` has `"type": "module"`.
+
 ## Style files
 
-Import these three files one time, in the entry file of your application:
+Import the style files one time, in `src/main.tsx`, in this sequence:
+
+1. `@mantine/core/styles.css`.
+2. The styles of each other Mantine package that your application uses, for example `@mantine/dates/styles.css`, `@mantine/notifications/styles.css`, and `@mantine/spotlight/styles.css`.
+3. `mantine-datatable/styles.css`, if your application uses it.
+4. `@techorionai/constellation-ui-kit/styles.css`.
+5. The global CSS of your application, if it has one.
 
 ```ts
 import '@mantine/core/styles.css';
+import '@mantine/dates/styles.css';
 import '@mantine/notifications/styles.css';
+import 'mantine-datatable/styles.css';
 import '@techorionai/constellation-ui-kit/styles.css';
 ```
 
+The kit styles must load after the Mantine styles. The kit styles change the border color of the controls and add the focus outline. Do not import `styles.css` and `styles.layer.css` of the same package.
+
 If you use TypeScript, add `/// <reference types="vite/client" />` to a `.d.ts` file. Then TypeScript accepts the style imports.
+
+## Upgrade from v0.2.0
+
+1. Change the tarball URL to `v0.3.0`.
+2. Set all `@mantine/*` packages to `9.9.0`.
+3. Install the new required peers with exact versions: `@mantine/form`, `@mantine/dates`, `@mantine/modals`, `@mantine/spotlight`, `@mantine/nprogress`, `@tabler/icons-react`, and `dayjs`.
+4. Add the PostCSS setup. See "PostCSS".
+5. Put the style imports in the sequence of "Style files".
+6. Put `DatesProvider` and `ModalsProvider` in the provider tree. See "Provider tree" in [theme.md](theme.md).
+7. The kit `EmptyState` is deprecated. It still works. Move to the Mantine core `EmptyState`. See "EmptyState" in [components.md](components.md).
+8. The theme sets new component defaults. Remove the props that are now defaults, for example `withBorder` on `Paper` and `Card`. See "Component defaults" in [theme.md](theme.md).
+9. Run `npm install`, the lint, the tests, and the build of your application.

@@ -30,7 +30,7 @@ Title (`h1`), optional `description`, and an `actions` slot.
 
 ## ColorSchemeToggle
 
-Button that changes the color scheme between light and dark. It has an accessible name that tells the next scheme. It reads the color scheme in the first render. Use it in a single-page app that renders on the client only. Server-side rendering gives a hydration mismatch.
+Button that changes the color scheme between light and dark. It has an accessible name that tells the next scheme. It shows the Tabler icon `IconMoon` in the light scheme and `IconSun` in the dark scheme, with the size `ICON_MD` and `aria-hidden`. It reads the color scheme in the first render. Use it in a single-page app that renders on the client only. Server-side rendering gives a hydration mismatch.
 
 ## LoadingState
 
@@ -38,7 +38,78 @@ Centered loader with a visible text and `role="status"`. Prop `text` (default "L
 
 ## EmptyState
 
-Props: `icon`, `title`, `titleOrder` (2, 3, or 4, default 2), `text`, and `action`.
+Use the Mantine core `EmptyState` for a list or a page with no data. The theme sets `size: 'md'` and `align: 'center'`. Give the title a heading level with `EmptyState.Title order`.
+
+```tsx
+import { Button, EmptyState } from '@mantine/core';
+import { IconInbox } from '@tabler/icons-react';
+import { ICON_XL } from '@techorionai/constellation-ui-kit';
+
+<EmptyState icon={<IconInbox size={ICON_XL} />}>
+  <EmptyState.Title order={2}>No tickets</EmptyState.Title>
+  <EmptyState.Description>Make a ticket to start.</EmptyState.Description>
+  <EmptyState.Actions>
+    <Button>New ticket</Button>
+  </EmptyState.Actions>
+</EmptyState>;
+```
+
+### Kit EmptyState (deprecated)
+
+The kit export `EmptyState` is deprecated. A later minor release deletes it. It renders the core `EmptyState`.
+
+| Prop         | Maps to                                          |
+| ------------ | ------------------------------------------------ |
+| `icon`       | `icon`                                           |
+| `title`      | `EmptyState.Title`                               |
+| `titleOrder` | `EmptyState.Title order` (2, 3, or 4, default 2) |
+| `text`       | `EmptyState.Description`                         |
+| `action`     | `EmptyState.Actions`                             |
+
+## Icons
+
+Use Tabler icons from `@tabler/icons-react`. Import each icon by name. Use the size constants of the kit.
+
+| Constant         | Value | Use                                                           |
+| ---------------- | ----- | ------------------------------------------------------------- |
+| `ICON_SM`        | 16    | `Button` and input sections, `Menu` items, `Badge`, `NavLink` |
+| `ICON_MD`        | 20    | `ActionIcon` size `md`, `Alert` icon                          |
+| `ICON_LG`        | 24    | `ThemeIcon` size `lg`, notification icon                      |
+| `ICON_XL`        | 32    | `EmptyState` icon                                             |
+| `ICON_STROKE_SM` | 1.75  | The stroke for `ICON_SM` and `ICON_MD`                        |
+| `ICON_STROKE_LG` | 1.5   | The stroke for `ICON_LG` and `ICON_XL`                        |
+
+```tsx
+import { IconPlus } from '@tabler/icons-react';
+import { ICON_SM, ICON_STROKE_SM } from '@techorionai/constellation-ui-kit';
+
+<Button leftSection={<IconPlus size={ICON_SM} stroke={ICON_STROKE_SM} />}>New ticket</Button>;
+```
+
+## Data tables
+
+Decision: use `mantine-datatable` for rows from the API with paging, sort, selection, or row expansion. Use the Mantine `Table` for fewer than 50 rows with no paging and no selection.
+
+| Item                         | Value                                              |
+| ---------------------------- | -------------------------------------------------- |
+| Tested `mantine-datatable`   | `9.8.5`                                            |
+| Tested Mantine               | `9.9.0`                                            |
+| Peers of `mantine-datatable` | `@mantine/core`, `@mantine/hooks`, `clsx`, `react` |
+
+The integration test A-I3 runs a `DataTable` in the consumer app (page `/table`) with the Content Security Policy of [theme.md](theme.md). It sorts two columns, goes to page 2, and runs axe in the light and the dark scheme. The test has no CSP violation, no console error, and no axe violation.
+
+The kit does not import `mantine-datatable`. Your application installs `mantine-datatable` and `clsx` with exact versions and imports `mantine-datatable/styles.css` (see [install.md](install.md)). Spread `dataTableDefaults` on each table:
+
+```tsx
+import { DataTable } from 'mantine-datatable';
+import { dataTableDefaults } from '@techorionai/constellation-ui-kit';
+
+<DataTable {...dataTableDefaults} columns={columns} records={records} />;
+```
+
+`dataTableDefaults` is `{ withTableBorder: true, highlightOnHover: true, verticalSpacing: 'xs', minHeight: 150 }`.
+
+A sortable header of `mantine-datatable` has the role `button`. A click on a new column keeps the sort direction. A second click on the same column changes the direction.
 
 ## ProblemAlert
 
