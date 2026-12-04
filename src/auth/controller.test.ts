@@ -243,6 +243,22 @@ describe('review fixes', () => {
     expect(h.controller.getSnapshot().status).toBe('unauthenticated');
   });
 
+  // Review finding R4 of PR #8.
+  it('revokes the new and the current refresh tokens when the sub changes', async () => {
+    const h = makeHarness();
+    await loginFully(h);
+    h.identity.sub = 'user-2';
+    await expect(h.controller.getAccessToken({ forceRefresh: true })).rejects.toMatchObject({
+      code: 'invalid_response',
+    });
+    const revoked = h.identity.requests
+      .filter((r) => r.url.endsWith('/oauth/revoke'))
+      .map((r) => r.body.get('token'))
+      .sort();
+    expect(revoked).toEqual(['refresh-1', 'refresh-2']);
+    expect(h.controller.getSnapshot().status).toBe('unauthenticated');
+  });
+
   // R5
   it('R5 goes to end session after 3 seconds when the revoke request does not end', async () => {
     const h = makeHarness();

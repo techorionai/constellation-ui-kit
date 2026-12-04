@@ -21,14 +21,28 @@ export interface Actor {
   name?: string;
 }
 
-export interface ActorBadgeProps {
+interface ActorBadgeBase {
   /** The principal that acts. */
   actor: Actor;
-  /** The subject of the call (`sub`). The badge shows "<actor> for <forActor>". */
-  forActor?: Actor;
-  /** The user that approved the call. The badge shows "<approvedBy> approved <actor>". */
-  approvedBy?: Actor;
 }
+
+/**
+ * The props of `ActorBadge`. Give one of `forActor` and `approvedBy`, or none. The type does not
+ * accept the two props together.
+ */
+export type ActorBadgeProps = ActorBadgeBase &
+  (
+    | {
+        /** The subject of the call (`sub`). The badge shows "<actor> for <forActor>". */
+        forActor?: Actor;
+        approvedBy?: never;
+      }
+    | {
+        forActor?: never;
+        /** The user that approved the call. The badge shows "<approvedBy> approved <actor>". */
+        approvedBy?: Actor;
+      }
+  );
 
 interface ActorStyle {
   word: string;
@@ -59,8 +73,8 @@ function SingleBadge({ actor }: { actor: Actor }) {
   let ariaLabel: string;
   let tooltip: ReactNode = null;
   if (!style) {
-    label = actor.name ?? UNKNOWN;
-    ariaLabel = `${UNKNOWN} ${actor.name ?? actor.id}`;
+    label = actor.name || UNKNOWN;
+    ariaLabel = `${UNKNOWN} ${actor.name || actor.id}`;
     tooltip = `${UNKNOWN}: ${actor.id}`;
   } else if (actor.name) {
     label = actor.name;
@@ -96,7 +110,7 @@ export function ActorBadge({ actor, forActor, approvedBy }: ActorBadgeProps) {
     ? [actor, 'for', forActor]
     : [approvedBy as Actor, 'approved', actor];
   return (
-    <Group component="span" gap={6} wrap="nowrap" display="inline-flex">
+    <Group component="span" gap="xs" wrap="nowrap" display="inline-flex">
       <SingleBadge actor={first} />
       <Text component="span" size="sm">
         {word}

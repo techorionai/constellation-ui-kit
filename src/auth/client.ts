@@ -32,8 +32,12 @@ export interface TokenSet {
  * clears the state of the tab.
  */
 export class SubjectChangedError extends AuthError {
-  constructor() {
+  /** The refresh token of the rejected response, if it has one. The controller revokes it. */
+  readonly refreshToken?: string;
+
+  constructor(refreshToken?: string) {
     super('invalid_response', { description: 'The subject of the new ID token is different.' });
+    this.refreshToken = refreshToken;
   }
 }
 
@@ -149,7 +153,7 @@ function tokenSetFrom(result: oauth.TokenEndpointResponse, previous?: TokenSet):
   const user = claims ? userFrom(claims) : previous?.user;
   // OpenID Connect Core section 12.2: a refresh gives the same subject.
   if (user && previous && user.sub !== previous.user.sub) {
-    throw new SubjectChangedError();
+    throw new SubjectChangedError(result.refresh_token);
   }
   if (!user) {
     throw new AuthError('invalid_response', { description: 'The response has no ID token.' });

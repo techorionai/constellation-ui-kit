@@ -53,17 +53,19 @@ function staticController({
  */
 export function TestAuthProvider({ status, user, scopes, children }: TestAuthProviderProps) {
   const scopeKey = (scopes ?? []).join(' ');
+  // A key of all user fields. An inline `user` object then does not make a new context value.
+  const userKey = user === undefined ? '' : JSON.stringify(user);
   const value = useMemo(
     () => ({
       controller: staticController({
         status,
-        user,
+        user: userKey ? (JSON.parse(userKey) as AuthUser) : undefined,
         scopes: scopeKey ? scopeKey.split(' ') : [],
       }),
       appName: 'Test app',
       issuer: 'http://localhost:8080',
     }),
-    [status, user, scopeKey],
+    [status, userKey, scopeKey],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -62,7 +62,8 @@ Import `@mantine/nprogress/styles.css` (see [install.md](install.md)).
 
 The header button that opens the Spotlight of the app (guideline sections 5.1 and 5.6). `AppLayout` shows it when `withSpotlight` is `true`. You can also use it alone.
 
-- At the `sm` breakpoint and above, it is a `Button` with `IconSearch`, the text "Search", and the keys "Ctrl" and "K".
+- At the `sm` breakpoint and above, it is a `Button` with `IconSearch`, the text "Search", and the `Kbd` hint of the `mod+K` shortcut: "⌘ K" on macOS and iOS, and "Ctrl K" on other systems.
+- Its `aria-keyshortcuts` is `Meta+K` on macOS and iOS, and `Control+K` on other systems.
 - Below the `sm` breakpoint, it is an `ActionIcon` with `IconSearch` and the accessible name "Search".
 - It calls `spotlight.open()` of `@mantine/spotlight`.
 
@@ -93,11 +94,11 @@ Shows the actor of a change (guideline section 13.3). The `actor` prop is `{ typ
 
 - The icons have the size `ICON_SM` and the stroke `ICON_STROKE_SM`.
 - The label is the `name`. Without a `name`, the label is the type word and the first 8 characters of `id`, for example "User 1a2b3c4d". A tooltip then shows the full `id`.
-- An unknown type does not cause an error. The label is the `name`, or "Unknown actor" without a `name`. The tooltip shows "Unknown actor" and the `id`.
+- An unknown type does not cause an error. The label is the `name`, or "Unknown actor" when the `name` is absent or empty. The tooltip shows "Unknown actor" and the `id`.
 - The badge has the role `img` and an accessible name with the type and the name or the full `id`.
 - The kit does not get user names from identity. The app gives the `name`.
 
-The three forms:
+The three forms. The props type does not accept `forActor` and `approvedBy` together.
 
 | Form     | Props                 | Text                            |
 | -------- | --------------------- | ------------------------------- |

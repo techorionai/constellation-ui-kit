@@ -98,6 +98,30 @@ describe('AppLayout header', () => {
     }
   });
 
+  // Review finding R7 of PR #8.
+  it('shows Cmd K and the Meta+K shortcut on macOS', async () => {
+    vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue(
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
+    );
+    try {
+      renderWithProviders(<AppLayout appName="Helpdesk" navItems={items} withSpotlight />);
+      const button = screen.getByRole('button', { name: /Search/ });
+      // `useOs` reads the system in an effect.
+      await vi.waitFor(() => expect(button).toHaveTextContent('⌘ K'));
+      expect(button).not.toHaveTextContent('Ctrl');
+      expect(button).toHaveAttribute('aria-keyshortcuts', 'Meta+K');
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('shows Ctrl K and the Control+K shortcut on other systems', () => {
+    renderWithProviders(<AppLayout appName="Helpdesk" navItems={items} withSpotlight />);
+    const button = screen.getByRole('button', { name: /Search/ });
+    expect(button).toHaveTextContent('Ctrl K');
+    expect(button).toHaveAttribute('aria-keyshortcuts', 'Control+K');
+  });
+
   // B-U13
   it('B-U13 has no Spotlight button without withSpotlight', () => {
     renderWithProviders(<AppLayout appName="Helpdesk" navItems={items} />);

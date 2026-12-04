@@ -72,4 +72,20 @@ describe('ActorBadge', () => {
     expect(tooltip).toHaveTextContent('Unknown actor');
     expect(tooltip).toHaveTextContent('r-123456789');
   });
+
+  // Review finding R6 of PR #8.
+  it('shows the unknown label and the ID for an unknown type with an empty name', () => {
+    renderWithProviders(<ActorBadge actor={{ type: 'robot', id: 'r-3', name: '' }} />);
+    const badge = screen.getByRole('img', { name: 'Unknown actor r-3' });
+    expect(badge).toHaveTextContent('Unknown actor');
+  });
+
+  // Review finding R5 of PR #8. `tsc` in `npm run lint` checks the type error.
+  it('does not accept forActor and approvedBy together', () => {
+    const agent: Actor = { type: 'agent', id: 'a-1', name: 'agent' };
+    const person: Actor = { type: 'user', id: 'u-1', name: 'user' };
+    // @ts-expect-error The props accept one of forActor and approvedBy.
+    const element = <ActorBadge actor={agent} forActor={person} approvedBy={person} />;
+    expect(element).toBeTruthy();
+  });
 });

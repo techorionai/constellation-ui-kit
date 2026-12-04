@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import { AppShell, Burger, Group, NavLink, Text } from '@mantine/core';
-import { useDisclosure, useMediaQuery } from '@mantine/hooks';
+import { useDisclosure } from '@mantine/hooks';
 import { NavigationProgress } from '@mantine/nprogress';
 import { ColorSchemeToggle } from './ColorSchemeToggle';
 import { SpotlightButton } from './SpotlightButton';
+import { useSmallScreen } from './useSmallScreen';
 import classes from './components.module.css';
 
 export interface NavItem {
@@ -53,7 +54,7 @@ export function AppLayout({
 }: AppLayoutProps) {
   const [opened, { toggle }] = useDisclosure(false);
   // The navbar of a small screen is off screen when closed. Keep it out of the tab order.
-  const isSmallScreen = useMediaQuery('(max-width: 47.99em)') ?? false;
+  const isSmallScreen = useSmallScreen();
   return (
     <AppShell
       header={{ height: HEADER_HEIGHT }}

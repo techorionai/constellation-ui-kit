@@ -1,6 +1,8 @@
+import { useMemo, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loginFully, makeHarness } from '../test/auth';
-import { renderWithProviders, screen } from '../testing';
+import { act, renderHook, renderWithProviders, screen } from '../testing';
+import { AuthContext, useAuth } from './AuthProvider';
 import { ScopeGate } from './ScopeGate';
 
 beforeEach(() => {
@@ -124,6 +126,40 @@ describe('granted scopes', () => {
     );
     expect(h.controller.getSnapshot().status).toBe('error');
     expect(h.controller.getSnapshot().scopes).toEqual([]);
+  });
+});
+
+describe('useAuth hasScope', () => {
+  // Review finding R1 of PR #8.
+  it('gives a new hasScope that agrees with scopes after a refresh removes a scope', async () => {
+    const h = makeHarness();
+    h.identity.scope = 'a:b:read a:b:write';
+    h.identity.refreshScope = 'a:b:read';
+    await loginFully(h);
+    const value = {
+      controller: h.controller,
+      appName: 'Test app',
+      issuer: 'http://localhost:8080',
+    };
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+    );
+    const { result } = renderHook(
+      () => {
+        const { hasScope, scopes } = useAuth();
+        const canWrite = useMemo(() => hasScope('a:b:write'), [hasScope]);
+        return { canWrite, scopes, hasScope };
+      },
+      { wrapper },
+    );
+    expect(result.current.canWrite).toBe(true);
+    await act(async () => {
+      await h.controller.getAccessToken({ forceRefresh: true });
+    });
+    expect(result.current.scopes).toEqual(['a:b:read']);
+    expect(result.current.canWrite).toBe(false);
+    expect(result.current.hasScope('a:b:write')).toBe(false);
+    expect(result.current.hasScope('a:b:read')).toBe(true);
   });
 });
 

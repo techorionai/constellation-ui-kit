@@ -219,8 +219,13 @@ export class AuthController {
           return next;
         } catch (error) {
           // The tokens are not for the current user. Do not keep the old user and scopes.
+          // Revoke the new and the current refresh tokens, because the tab does not use them.
           if (error instanceof SubjectChangedError && session === this.session) {
             this.clear();
+            const unused = [error.refreshToken, current.refreshToken].filter(
+              (token): token is string => Boolean(token),
+            );
+            await Promise.all([...new Set(unused)].map((token) => this.revokeWithLimit(token)));
             throw error;
           }
           if (

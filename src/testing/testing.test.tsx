@@ -1,4 +1,5 @@
 import { createContext, useContext, useState } from 'react';
+import type { AuthApi } from '../auth/types';
 import type { ReactNode } from 'react';
 import { Button } from '@mantine/core';
 import { useDatesContext } from '@mantine/dates';
@@ -114,5 +115,25 @@ describe('renderWithProviders auth option', () => {
     );
     expect(screen.getByText('read: true')).toBeInTheDocument();
     expect(screen.getByText('user: Test User')).toBeInTheDocument();
+  });
+
+  // Review finding R11 of PR #8.
+  it('TestAuthProvider keeps the same auth value for an inline user object', () => {
+    const values = new Set<AuthApi>();
+    function Collect() {
+      values.add(useAuth());
+      return null;
+    }
+    const tree = (name: string) => (
+      <TestAuthProvider user={{ sub: 'u-1', name }}>
+        <Collect />
+      </TestAuthProvider>
+    );
+    const { rerender } = renderWithProviders(tree('One'));
+    rerender(tree('One'));
+    rerender(tree('One'));
+    expect(values.size).toBe(1);
+    rerender(tree('Two'));
+    expect(values.size).toBe(2);
   });
 });
