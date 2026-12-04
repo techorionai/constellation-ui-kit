@@ -57,7 +57,11 @@ export const constellationDatesSettings = {
 
 export interface ConstellationProviderProps {
   children?: ReactNode;
-  /** Theme overrides. They merge with `constellationTheme`. */
+  /**
+   * Theme overrides. They merge with `constellationTheme`. Give a stable object (a module constant
+   * or a `useMemo` value). A new object at each render causes a new merge and a new calculation
+   * of the variant colors at each render.
+   */
   theme?: MantineThemeOverride;
   /**
    * The Mantine environment. Use `test` in unit tests. It turns off transitions and portals.

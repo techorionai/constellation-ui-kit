@@ -102,7 +102,14 @@ If you use TypeScript, add `/// <reference types="vite/client" />` to a `.d.ts` 
 ## Upgrade from v0.4.0
 
 1. Change the tarball URL to `v0.4.1`.
-2. No code change is necessary. The variant text colors of some theme colors become darker in the light scheme or lighter in the dark scheme. Then each variant text has a contrast of 4.5:1 or more. The `filled` background of `blue`, `cyan`, and `teal` becomes darker. See "Variant colors" in [theme.md](theme.md).
+2. No code change is necessary. The kit calculates the variant colors so that each variant text has a contrast of 4.5:1 or more. See "Variant colors" in [theme.md](theme.md). These values change with the default theme:
+   - `light` and `subtle` text: in the light scheme, the text stays shade 8 for `gray`, `green`, and `orange`. It becomes shade 9 or darker for the other colors. In the dark scheme, the text stays shade 3, but it becomes shade 2 for `violet` and `yellow`, and shade 1 for `dark`.
+   - `transparent` text and the CSS variable `--mantine-color-<color>-light-color`: these were the Mantine values, shade 9 in the light scheme and shade 0 in the dark scheme. They now have the value of the `light` text. In the light scheme, the text becomes lighter (shade 8) for `gray`, `green`, and `orange`, and darker for `violet`, `indigo`, `blue`, `cyan`, `teal`, `lime`, and `yellow`. In the dark scheme, the text becomes darker (shade 3, 2, or 1).
+   - `outline` text and border, and the CSS variable `--mantine-color-<color>-outline`: in the light scheme, they become darker than shade 7 for `red`, `pink`, `blue`, `cyan`, `teal`, `lime`, `yellow`, and `orange`. In the dark scheme, `dark` becomes shade 1.
+   - `white` text: it becomes darker than shade 7 for `pink`, `blue`, `cyan`, `teal`, `lime`, and `yellow`.
+   - `filled` background and the CSS variables `--mantine-color-<color>-filled` and `--mantine-color-<color>-filled-hover`: the background of `blue` becomes shade 8, and the background of `cyan` and `teal` becomes shade 9. The resolver gives the `filled` background, hover, and text as explicit values. They do not read the `-filled` CSS variables.
+   - A virtual color (Mantine `virtualColor`) gets the values of its source color in each scheme.
+   - `ConstellationProvider` sets the CSS variables of this list for each color of `theme.colors`. App CSS that reads them gets the new values.
 
 ## Upgrade from v0.3.0
 

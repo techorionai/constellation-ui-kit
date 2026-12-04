@@ -1,9 +1,4 @@
-import {
-  defaultVariantColorsResolver,
-  isVirtualColor,
-  rem,
-  type VariantColorsResolver,
-} from '@mantine/core';
+import { defaultVariantColorsResolver, rem, type VariantColorsResolver } from '@mantine/core';
 import { getVariantTable, type SchemeValues } from './variantTable';
 
 function lightDark(values: SchemeValues): string {
@@ -18,13 +13,19 @@ function lightDark(values: SchemeValues): string {
  * resolver calculates the text of the `filled`, `light`, `subtle`, `outline`, `transparent` and
  * `white` variants for each color of `theme.colors`. Mantine keeps the backgrounds, except a
  * `filled` background where white text does not pass. With no color, the resolver uses the
- * primary color of the theme. A color that is not a key of `theme.colors` (for example `red.5` or
- * a CSS color) keeps the Mantine result.
+ * primary color of the theme. A virtual color uses the values of its source color in each scheme.
+ * A color that is not a key of `theme.colors` (for example `red.5` or a CSS color) keeps the
+ * Mantine result.
+ *
+ * The `filled` background, hover and text are explicit values of one table: the table of the
+ * effective `autoContrast` value. They do not read the `--mantine-color-<color>-filled` CSS
+ * variables, because these variables use the table of `theme.autoContrast`. The text is
+ * calculated with the primary shade of each scheme.
  */
 export const constellationVariantResolver: VariantColorsResolver = (input) => {
   const color = input.color ?? input.theme.primaryColor;
   const result = defaultVariantColorsResolver({ ...input, color });
-  if (!(color in input.theme.colors) || isVirtualColor(input.theme.colors[color])) return result;
+  if (!(color in input.theme.colors)) return result;
   const autoContrast =
     typeof input.autoContrast === 'boolean' ? input.autoContrast : input.theme.autoContrast;
   const entry = getVariantTable(input.theme, autoContrast)[color];
@@ -43,7 +44,6 @@ export const constellationVariantResolver: VariantColorsResolver = (input) => {
       return { ...result, color: lightDark(entry.white) };
     case 'filled': {
       const { light, dark } = entry.filled;
-      if (!light.changed && !dark.changed) return result;
       return {
         ...result,
         background: lightDark({ light: light.background, dark: dark.background }),

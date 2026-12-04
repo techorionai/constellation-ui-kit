@@ -204,10 +204,37 @@ function filledEntry(
   };
 }
 
+/** The source colors of a virtual color (Mantine `virtualColor`). */
+interface VirtualSource {
+  light: string;
+  dark: string;
+}
+
+/**
+ * The entry of a virtual color. Mantine uses the source color `light` in the light scheme and the
+ * source color `dark` in the dark scheme, so each scheme gets the values of its source color.
+ */
+function virtualEntry(source: VirtualSource, table: VariantTable): VariantColorEntry | undefined {
+  const light = table[source.light];
+  const dark = table[source.dark];
+  if (!light || !dark) return undefined;
+  return {
+    text: { light: light.text.light, dark: dark.text.dark },
+    outline: { light: light.outline.light, dark: dark.outline.dark },
+    white: { light: light.white.light, dark: dark.white.dark },
+    filled: { light: light.filled.light, dark: dark.filled.dark },
+  };
+}
+
 function calculate(theme: MantineTheme, autoContrast: boolean): VariantTable {
   const table: VariantTable = {};
+  const virtual: [string, VirtualSource][] = [];
   for (const [name, tuple] of Object.entries(theme.colors)) {
-    if (isVirtualColor(tuple) || !Array.isArray(tuple) || tuple.length < 10) continue;
+    if (isVirtualColor(tuple)) {
+      virtual.push([name, tuple as unknown as VirtualSource]);
+      continue;
+    }
+    if (!Array.isArray(tuple) || tuple.length < 10) continue;
     table[name] = {
       text: textEntry(name, tuple, theme),
       outline: outlineEntry(name, tuple, theme),
@@ -217,6 +244,10 @@ function calculate(theme: MantineTheme, autoContrast: boolean): VariantTable {
         dark: filledEntry(name, tuple, theme, 'dark', autoContrast),
       },
     };
+  }
+  for (const [name, source] of virtual) {
+    const entry = virtualEntry(source, table);
+    if (entry) table[name] = entry;
   }
   return table;
 }
