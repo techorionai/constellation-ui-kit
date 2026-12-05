@@ -245,7 +245,7 @@ The page for a user who is not logged in. It shows the `appName` of `AuthProvide
 
 ### UserMenu
 
-Avatar with the initials of the user. The menu shows the name and the email, a link "Account security" to `<issuer>/account/security` (it opens on the identity origin), and "Log out". It renders nothing when no user is logged in. Use it for `userMenu` of `AppLayout`.
+Avatar with the initials of the user. The accessible name of the avatar button is "<initials> User menu", for example "TU User menu". The name starts with the visible initials (WCAG 2.5.3, Label in Name). The menu shows the name and the email, a link "Account security" to `<issuer>/account/security` (it opens on the identity origin), and "Log out". It renders nothing when no user is logged in. Use it for `userMenu` of `AppLayout`.
 
 ### ScopeGate
 
