@@ -102,7 +102,7 @@ If you use TypeScript, add `/// <reference types="vite/client" />` to a `.d.ts` 
 ## Upgrade from v0.4.1
 
 1. Change the tarball URL to `v0.4.2`.
-2. No code change is necessary. The accessible name of the `UserMenu` button changes from "User menu" to "<initials> User menu", for example "TU User menu". See "UserMenu" in [components.md](components.md).
+2. No change of application code is necessary. Tests can need a change (step 3). The accessible name of the `UserMenu` button changes from "User menu" to "<initials> User menu", for example "TU User menu". See "UserMenu" in [components.md](components.md).
 3. A test that finds the button with the full name "User menu" must use a part match, for example `getByRole('button', { name: /User menu/ })`. Playwright role queries match a part of the name by default. Testing Library queries match the full name by default.
 4. Remove an axe exclusion of `[aria-label="User menu"]`. The button does not cause the `label-content-name-mismatch` violation now.
 
