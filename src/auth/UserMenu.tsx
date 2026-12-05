@@ -13,12 +13,14 @@ export function UserMenu() {
   const { issuer } = useAuthContext();
   const { status, user, logout } = useAuth();
   if (status !== 'authenticated' || !user) return null;
+  // The accessible name starts with the visible initials (WCAG 2.5.3, Label in Name).
+  const letters = initials(user.name, user.email, user.sub);
   return (
     <Menu position="bottom-end">
       <Menu.Target>
-        <UnstyledButton aria-label="User menu">
+        <UnstyledButton aria-label={`${letters} User menu`}>
           <Avatar color="blue" radius="xl" aria-hidden="true">
-            {initials(user.name, user.email, user.sub)}
+            {letters}
           </Avatar>
         </UnstyledButton>
       </Menu.Target>

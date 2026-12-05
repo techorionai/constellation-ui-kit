@@ -74,7 +74,7 @@ async function waitForServer(url, timeoutMs = 30000) {
 
 const ADMIN = {
   email: 'admin@example.com',
-  name: 'Ada Admin',
+  name: 'Tess Admin',
   password: 'correct horse battery staple',
 };
 
