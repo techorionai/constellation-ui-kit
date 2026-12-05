@@ -1,6 +1,8 @@
 // Login tests with a real identity service in containers and a real browser.
 // The runner (run.mjs) starts the containers and the consumer app. See docs/development.md.
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { setScheme } from './scheme';
 
 const ISSUER = process.env.UI_KIT_ISSUER ?? '';
 const EMAIL = process.env.UI_KIT_USER_EMAIL ?? '';
@@ -335,5 +337,47 @@ test.describe('login flow on identity', () => {
     await expect(result(page)).toHaveText('refreshed');
     expect(await items.allTextContents()).toEqual(before);
     await expect(page.getByText('Token scope granted')).toBeVisible();
+  });
+});
+
+test.describe('UserMenu label in name', () => {
+  const RULE = 'label-content-name-mismatch';
+  const BUTTON = 'button[aria-haspopup="menu"]';
+
+  // #11-I1
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`#11-I1 has no axe violation on /protected in the ${scheme} scheme`, async ({ page }) => {
+      await setScheme(page, scheme);
+      await login(page);
+      await expect(page.locator('html')).toHaveAttribute('data-mantine-color-scheme', scheme);
+      const button = page.getByRole('button', { name: /User menu/ });
+      await expect(button).toBeVisible();
+
+      const all = await new AxeBuilder({ page }).analyze();
+      expect(all.violations).toEqual([]);
+      const rule = await new AxeBuilder({ page }).include(BUTTON).withRules([RULE]).analyze();
+      expect(rule.violations).toEqual([]);
+      expect(rule.incomplete).toEqual([]);
+      expect(rule.passes.map((r) => r.id)).toEqual([RULE]);
+      expect(rule.passes[0]!.nodes).toHaveLength(1);
+
+      // Negative control: the old fixed name gives one violation on the button.
+      await button.evaluate((element) => element.setAttribute('aria-label', 'User menu'));
+      const control = await new AxeBuilder({ page }).withRules([RULE]).analyze();
+      expect(control.violations.map((v) => v.id)).toEqual([RULE]);
+      expect(control.violations[0]!.nodes).toHaveLength(1);
+      expect(control.violations[0]!.nodes[0]!.html).toContain('aria-label="User menu"');
+    });
+  }
+
+  // #11-I2
+  test('#11-I2 gives the button the name "TA User menu"', async ({ page }) => {
+    await login(page);
+    const button = page.getByRole('button', { name: 'TA User menu', exact: true });
+    await expect(button).toBeVisible();
+    await expect(button).toHaveAccessibleName('TA User menu');
+    const visible = (await button.innerText()).trim();
+    expect(visible).toBe('TA');
+    expect('TA User menu'.startsWith(visible)).toBe(true);
   });
 });

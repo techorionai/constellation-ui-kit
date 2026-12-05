@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { setScheme } from './scheme';
 
 const ORIGIN = `http://127.0.0.1:${process.env.UI_KIT_TEST_PORT ?? '4173'}`;
 
@@ -24,12 +25,6 @@ async function resolveColor(page: Page, value: string) {
     probe.remove();
     return color;
   }, value);
-}
-
-async function setScheme(page: Page, scheme: 'light' | 'dark') {
-  await page.addInitScript((value) => {
-    window.localStorage.setItem('mantine-color-scheme-value', value);
-  }, scheme);
 }
 
 test.describe('consumer app', () => {

@@ -3,7 +3,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
-import { renderWithProviders } from '../testing';
+import { renderWithProviders, TestAuthProvider } from '../testing';
 import { makeHarness, ISSUER, CLIENT_ID } from '../test/auth';
 import { AuthCallback } from './AuthCallback';
 import { AuthProvider, useAuth } from './AuthProvider';
@@ -225,7 +225,7 @@ describe('accessibility', () => {
       </Provider>,
     );
     await waitFor(() => expect(screen.getByText('authenticated')).toBeInTheDocument());
-    await userEvent.click(screen.getByRole('button', { name: 'User menu' }));
+    await userEvent.click(screen.getByRole('button', { name: 'AL User menu' }));
     expect(
       await screen.findByRole('menuitem', { name: 'Log out', hidden: true }),
     ).toBeInTheDocument();
@@ -295,7 +295,7 @@ describe('review fixes', () => {
   it('R8 the Log out item of UserMenu goes to the end session URL', async () => {
     await renderLoggedIn(<UserMenu />);
     redirects.length = 0;
-    await userEvent.click(screen.getByRole('button', { name: 'User menu' }));
+    await userEvent.click(screen.getByRole('button', { name: 'AL User menu' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Log out', hidden: true }));
     await waitFor(() => expect(redirects).toHaveLength(1));
     expect(new URL(redirects[0]!).pathname).toBe('/oauth/end_session');
@@ -325,5 +325,60 @@ describe('review fixes', () => {
     await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('authenticated'));
     await userEvent.click(screen.getByRole('button', { name: 'rename' }));
     expect(screen.getByTestId('status')).toHaveTextContent('authenticated');
+  });
+});
+
+describe('UserMenu accessible name', () => {
+  function renderMenu(user: { sub: string; name?: string; email?: string }) {
+    return renderWithProviders(
+      <TestAuthProvider user={user}>
+        <UserMenu />
+      </TestAuthProvider>,
+    );
+  }
+
+  /** The name of the button starts with the visible text of the button (WCAG 2.5.3). */
+  function expectLabelInName(name: string, visible: string) {
+    const button = screen.getByRole('button', { name });
+    expect(button).toHaveAccessibleName(name);
+    expect(button).toHaveTextContent(visible);
+    expect(name.startsWith(button.textContent ?? '')).toBe(true);
+  }
+
+  // #11-U1
+  it('#11-U1 gives the name "TU User menu" for the user Test User', () => {
+    renderMenu({ sub: 'test-user', name: 'Test User' });
+    expectLabelInName('TU User menu', 'TU');
+  });
+
+  // #11-U2
+  it('#11-U2 uses the initials of the email, else of the subject', () => {
+    const email = renderMenu({ sub: 'x-1', email: 'jane.doe@x.io' });
+    expectLabelInName('JD User menu', 'JD');
+    email.unmount();
+    renderMenu({ sub: 'test-user' });
+    expectLabelInName('TU User menu', 'TU');
+  });
+
+  // #11-U3
+  it('#11-U3 gives the name "X User menu" for a name of one letter', () => {
+    renderMenu({ sub: 'u-1', name: 'X' });
+    expectLabelInName('X User menu', 'X');
+  });
+
+  // #11-U4
+  it('#11-U4 has no axe violation in the closed and the open menu', async () => {
+    const view = renderMenu({ sub: 'test-user', name: 'Test User' });
+    const rules = {
+      'label-content-name-mismatch': { enabled: true },
+      // See U17: the Mantine FocusTrap element in the open menu.
+      'aria-required-children': { enabled: false },
+    };
+    expect(await axe(view.container, { rules })).toHaveNoViolations();
+    await userEvent.click(screen.getByRole('button', { name: 'TU User menu' }));
+    expect(
+      await screen.findByRole('menuitem', { name: 'Log out', hidden: true }),
+    ).toBeInTheDocument();
+    expect(await axe(view.container, { rules })).toHaveNoViolations();
   });
 });
