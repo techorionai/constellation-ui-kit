@@ -70,8 +70,11 @@ export function AppLayout({
         className={`constellation-skip-link ${FOCUS_CLASS}`}
         onClick={(event) => {
           // Move the focus and keep the URL. A fragment link adds a history entry for a router.
+          // A modifier key or a missing `main` keeps the default link behavior.
+          const main = document.getElementById(MAIN_CONTENT_ID);
+          if (!main || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
           event.preventDefault();
-          document.getElementById(MAIN_CONTENT_ID)?.focus();
+          main.focus();
         }}
       >
         Skip to main content

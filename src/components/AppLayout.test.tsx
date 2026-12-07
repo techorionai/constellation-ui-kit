@@ -210,6 +210,24 @@ describe('AppLayout header', () => {
     expect(window.location.hash).toBe('');
   });
 
+  // R5
+  it('R5 keeps the default link behavior for a modifier key', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <AppLayout appName="Helpdesk" navItems={items}>
+        <p>Content</p>
+      </AppLayout>,
+    );
+    const link = screen.getByRole('link', { name: 'Skip to main content' });
+    const main = screen.getByRole('main');
+    await user.keyboard('{Control>}');
+    await user.click(link);
+    await user.keyboard('{/Control}');
+    expect(main).not.toHaveFocus();
+    await user.click(link);
+    expect(main).toHaveFocus();
+  });
+
   // #13-U7
   it('#13-U7 exports MAIN_CONTENT_ID from the package entry', () => {
     expect(kit.MAIN_CONTENT_ID).toBe('main-content');

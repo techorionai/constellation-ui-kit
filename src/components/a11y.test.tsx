@@ -115,7 +115,7 @@ describe.each(['light', 'dark'])('accessibility in the %s scheme', (scheme) => {
 
   // #13-U6
   it('#13-U6 an open notification has no violation', async () => {
-    const { container } = renderWithProviders(<p>Page</p>);
+    renderWithProviders(<p>Page</p>);
     act(() => {
       notifications.show({ color: 'green', title: 'Saved', message: 'Done', autoClose: false });
     });
@@ -123,7 +123,6 @@ describe.each(['light', 'dark'])('accessibility in the %s scheme', (scheme) => {
     expect(
       await axe(document.body, { rules: { region: { enabled: false } } }),
     ).toHaveNoViolations();
-    expect(container).toBeTruthy();
     act(() => notifications.clean());
   });
 });

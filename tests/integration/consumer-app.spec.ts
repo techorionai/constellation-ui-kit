@@ -235,29 +235,55 @@ test.describe('consumer app', () => {
   }
 
   // #13-I5, E1
-  test('#13-I5 moves the focus with the skip link and keeps the URL', async ({ page }) => {
-    await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    const url = page.url();
-    await page.keyboard.press('Tab');
-    const link = page.getByRole('link', { name: 'Skip to main content' });
-    await expect(link).toBeFocused();
-    const box = await link.boundingBox();
-    const viewport = page.viewportSize()!;
-    expect(box!.x).toBeGreaterThanOrEqual(0);
-    expect(box!.y).toBeGreaterThanOrEqual(0);
-    expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height);
-    expect((await link.evaluate(OUTLINE)).width).toBe('2px');
-    await page.keyboard.press('Enter');
-    const main = page.locator('main');
-    await expect(main).toBeFocused();
-    expect((await main.evaluate(OUTLINE)).style).toBe('none');
-    expect(page.url()).toBe(url);
-    await page.keyboard.press('Tab');
-    expect(
-      await page.evaluate(() => document.querySelector('main')!.contains(document.activeElement)),
-    ).toBe(true);
-  });
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`#13-I5 moves the focus with the skip link and keeps the URL in the ${scheme} scheme`, async ({
+      page,
+    }) => {
+      await setScheme(page, scheme);
+      await page.goto('/');
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      const url = page.url();
+      await page.keyboard.press('Tab');
+      const link = page.getByRole('link', { name: 'Skip to main content' });
+      await expect(link).toBeFocused();
+      const box = await link.boundingBox();
+      const viewport = page.viewportSize()!;
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.y).toBeGreaterThanOrEqual(0);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height);
+      expect((await link.evaluate(OUTLINE)).width).toBe('2px');
+      expect(await link.evaluate((el) => getComputedStyle(el).outlineOffset)).toBe('-2px');
+      await page.keyboard.press('Enter');
+      const main = page.locator('main');
+      await expect(main).toBeFocused();
+      expect((await main.evaluate(OUTLINE)).style).toBe('none');
+      expect(page.url()).toBe(url);
+      await page.keyboard.press('Tab');
+      expect(
+        await page.evaluate(() => document.querySelector('main')!.contains(document.activeElement)),
+      ).toBe(true);
+      // E1: Tab on to the "Focus select" input and check the outline.
+      await page.getByRole('button', { name: 'Show message' }).focus();
+      await page.keyboard.press('Tab');
+      const select = page.getByRole('combobox', { name: 'Focus select' });
+      for (
+        let i = 0;
+        i < 60 && !(await select.evaluate((el) => el === document.activeElement));
+        i++
+      ) {
+        await page.keyboard.press('Tab');
+      }
+      await expect(select).toBeFocused();
+      expect(await select.evaluate(OUTLINE)).toEqual({
+        color: await resolveColor(
+          page,
+          `var(--mantine-color-constellation-${scheme === 'light' ? 7 : 4})`,
+        ),
+        style: 'solid',
+        width: '2px',
+      });
+    });
+  }
 
   // A-I3
   for (const scheme of ['light', 'dark'] as const) {

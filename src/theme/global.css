@@ -55,6 +55,11 @@
   transform: translateY(0);
 }
 
+/* The link is at the corner of the viewport. An outset outline would be outside the viewport. */
+.constellation-skip-link:focus-visible {
+  outline-offset: -2px;
+}
+
 /* The `main` element is not a control. It gets the focus only as the start point of the next Tab. */
 :root #main-content:focus {
   outline: none;
