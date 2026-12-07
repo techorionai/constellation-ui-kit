@@ -7,7 +7,12 @@ export {
   type ConstellationProviderProps,
 } from './theme/ConstellationProvider';
 export { ICON_SM, ICON_MD, ICON_LG, ICON_XL, ICON_STROKE_SM, ICON_STROKE_LG } from './icons';
-export { AppLayout, type AppLayoutProps, type NavItem } from './components/AppLayout';
+export {
+  AppLayout,
+  MAIN_CONTENT_ID,
+  type AppLayoutProps,
+  type NavItem,
+} from './components/AppLayout';
 export { SpotlightButton } from './components/SpotlightButton';
 export {
   ActorBadge,

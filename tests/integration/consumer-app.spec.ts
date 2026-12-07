@@ -136,6 +136,9 @@ test.describe('consumer app', () => {
       await setScheme(page, scheme);
       await page.goto('/');
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      // D11 of issue 13: the skip link is the first Tab stop. The first button is the second.
+      await page.keyboard.press('Tab');
+      await expect(page.locator(':focus')).toHaveText('Skip to main content');
       await page.keyboard.press('Tab');
       const focused = page.locator(':focus');
       await expect(focused).toHaveRole('button');
@@ -153,6 +156,132 @@ test.describe('consumer app', () => {
         () => (window as unknown as { __csp: string[] }).__csp,
       );
       expect(violations).toEqual([]);
+    });
+  }
+
+  const OUTLINE = (el: Element) => {
+    const style = getComputedStyle(el);
+    return { color: style.outlineColor, style: style.outlineStyle, width: style.outlineWidth };
+  };
+
+  for (const [scheme, shade] of [
+    ['light', 7],
+    ['dark', 4],
+  ] as const) {
+    // #13-I1, #13-I2
+    test(`#13-I1 #13-I2 shows the input focus outline in the ${scheme} scheme`, async ({
+      page,
+    }) => {
+      await setScheme(page, scheme);
+      await page.goto('/');
+      const select = page.getByRole('combobox', { name: 'Focus select' });
+      await expect(select).toBeVisible();
+      expect((await select.evaluate(OUTLINE)).style).toBe('none');
+      await select.focus();
+      const color = await resolveColor(page, `var(--mantine-color-constellation-${shade})`);
+      expect(await select.evaluate(OUTLINE)).toEqual({ color, style: 'solid', width: '2px' });
+      const error = page.getByLabel('Error input');
+      await error.focus();
+      expect(await error.evaluate(OUTLINE)).toEqual({ color, style: 'solid', width: '2px' });
+      expect(await error.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe(
+        await resolveColor(page, 'var(--mantine-color-error)'),
+      );
+    });
+
+    // #13-I3, #13-I4, #13-I8
+    test(`#13-I3 #13-I4 #13-I8 the notification passes axe in the ${scheme} scheme`, async ({
+      page,
+    }) => {
+      await setScheme(page, scheme);
+      await page.goto('/');
+      await page.getByRole('button', { name: 'Show message' }).click();
+      await page.getByRole('button', { name: 'Show notification' }).click();
+      const close = page.getByRole('button', { name: 'Close notification' });
+      await expect(close).toHaveCount(2);
+      const results = await new AxeBuilder({ page }).analyze();
+      expect(results.violations).toEqual([]);
+      const description = (text: string) =>
+        page.getByText(text).evaluate((el) => getComputedStyle(el).color);
+      expect(await description('The ticket is assigned to Ada.')).toBe(
+        await resolveColor(page, 'var(--mantine-color-dimmed)'),
+      );
+      expect(await description('Filters cleared.')).toBe(
+        await resolveColor(page, scheme === 'light' ? 'black' : 'var(--mantine-color-dark-0)'),
+      );
+      // Negative control: without the name, axe finds the problem.
+      await close.first().evaluate((el) => el.removeAttribute('aria-label'));
+      const broken = await new AxeBuilder({ page }).withRules(['button-name']).analyze();
+      expect(broken.violations).toHaveLength(1);
+    });
+
+    // #13-I7
+    test(`#13-I7 shows no checkbox outline after a click in the ${scheme} scheme`, async ({
+      page,
+    }) => {
+      await setScheme(page, scheme);
+      await page.goto('/');
+      const box = page.getByLabel('Checked box');
+      await page.getByText('Checked box').click();
+      expect((await box.evaluate(OUTLINE)).style).toBe('none');
+      await page.getByLabel('Focus input').focus();
+      await page.keyboard.press('Tab');
+      await expect(box).toBeFocused();
+      expect(await box.evaluate(OUTLINE)).toEqual({
+        color: await resolveColor(page, `var(--mantine-color-constellation-${shade})`),
+        style: 'solid',
+        width: '2px',
+      });
+    });
+  }
+
+  // #13-I5, E1
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`#13-I5 moves the focus with the skip link and keeps the URL in the ${scheme} scheme`, async ({
+      page,
+    }) => {
+      await setScheme(page, scheme);
+      await page.goto('/');
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      const url = page.url();
+      await page.keyboard.press('Tab');
+      const link = page.getByRole('link', { name: 'Skip to main content' });
+      await expect(link).toBeFocused();
+      const box = await link.boundingBox();
+      const viewport = page.viewportSize()!;
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.y).toBeGreaterThanOrEqual(0);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height);
+      expect((await link.evaluate(OUTLINE)).width).toBe('2px');
+      expect(await link.evaluate((el) => getComputedStyle(el).outlineOffset)).toBe('-2px');
+      await page.keyboard.press('Enter');
+      const main = page.locator('main');
+      await expect(main).toBeFocused();
+      expect((await main.evaluate(OUTLINE)).style).toBe('none');
+      expect(page.url()).toBe(url);
+      await page.keyboard.press('Tab');
+      expect(
+        await page.evaluate(() => document.querySelector('main')!.contains(document.activeElement)),
+      ).toBe(true);
+      // E1: Tab on to the "Focus select" input and check the outline.
+      await page.getByRole('button', { name: 'Show message' }).focus();
+      await page.keyboard.press('Tab');
+      const select = page.getByRole('combobox', { name: 'Focus select' });
+      for (
+        let i = 0;
+        i < 60 && !(await select.evaluate((el) => el === document.activeElement));
+        i++
+      ) {
+        await page.keyboard.press('Tab');
+      }
+      await expect(select).toBeFocused();
+      expect(await select.evaluate(OUTLINE)).toEqual({
+        color: await resolveColor(
+          page,
+          `var(--mantine-color-constellation-${scheme === 'light' ? 7 : 4})`,
+        ),
+        style: 'solid',
+        width: '2px',
+      });
     });
   }
 

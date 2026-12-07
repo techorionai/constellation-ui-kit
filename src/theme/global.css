@@ -11,6 +11,61 @@
 }
 
 /*
+ * Guideline 3.6: the focus outline of text and select inputs (WCAG 2.4.7, 1.4.11). Mantine sets
+ * `outline: none` on inputs, and the border change is too weak. The rule uses `:focus` and
+ * `:focus-within`, because a non-searchable Select is a readonly input and PillsInput and
+ * PasswordInput use a wrapper. Checkbox and Radio keep the `:focus-visible` rule above.
+ * Mantine sets `color-scheme` on inputs, so the rule does not use `light-dark()`.
+ */
+:root
+  .constellation-border-control:not([type='checkbox'], [type='radio']):is(:focus, :focus-within) {
+  outline: 2px solid var(--mantine-color-constellation-7);
+  outline-offset: 2px;
+}
+
+:root[data-mantine-color-scheme='dark']
+  .constellation-border-control:not([type='checkbox'], [type='radio']):is(:focus, :focus-within) {
+  outline-color: var(--mantine-color-constellation-4);
+}
+
+/*
+ * Guideline 3.7 and 10.2: the description of a notification with a title. Mantine uses gray-6,
+ * which is 3.32:1 on white (WCAG 1.4.3). A notification with no title keeps the Mantine color.
+ */
+:root .constellation-notification-description[data-with-title] {
+  color: var(--mantine-color-dimmed);
+}
+
+/*
+ * Guideline 5.1 and 14.1: the skip link (WCAG 2.4.1). It is off screen until it has focus. The
+ * class `constellation-focus` gives it the focus outline.
+ */
+.constellation-skip-link {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: var(--mantine-z-index-max);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-text);
+  transform: translateY(-200%);
+}
+
+.constellation-skip-link:focus {
+  transform: translateY(0);
+}
+
+/* The link is at the corner of the viewport. An outset outline would be outside the viewport. */
+.constellation-skip-link:focus-visible {
+  outline-offset: -2px;
+}
+
+/* The `main` element is not a control. It gets the focus only as the start point of the next Tab. */
+:root #main-content:focus {
+  outline: none;
+}
+
+/*
  * Guideline 3.2 and 3.7: the `border-control` color for controls (WCAG 1.4.11, 3:1).
  * The rules change only the default state. The error, success, focus, checked, indeterminate,
  * and disabled states keep the Mantine colors.

@@ -3,6 +3,7 @@ import {
   Checkbox,
   defaultVariantColorsResolver,
   Radio,
+  Select,
   Switch,
   TextInput,
   useMantineEnv,
@@ -88,7 +89,14 @@ describe('constellationTheme', () => {
     for (const name of ['Select', 'MultiSelect', 'Autocomplete']) {
       expect(defaults(name)).toEqual({ comboboxProps: { shadow: 'md' } });
     }
-    expect(defaults('Notification')).toEqual({ withBorder: true });
+    // #13-U1
+    expect(defaults('Notification')).toEqual({
+      withBorder: true,
+      closeButtonProps: { 'aria-label': 'Close notification' },
+    });
+    expect(
+      (constellationTheme.components?.Notification as { classNames?: unknown }).classNames,
+    ).toEqual({ description: 'constellation-notification-description' });
     expect(defaults('Loader')).toEqual({ type: 'oval' });
     expect(defaults('EmptyState')).toEqual({ size: 'md', align: 'center' });
   });
@@ -438,5 +446,24 @@ describe('ConstellationProvider props', () => {
     expect(container).not.toBeNull();
     expect(container?.querySelectorAll('.mantine-Notification-root')).toHaveLength(5);
     act(() => notifications.clean());
+  });
+
+  // #13-U2
+  it('#13-U2 gives the notification close button a name and the description class', async () => {
+    render(<ConstellationProvider env="test" />);
+    act(() => {
+      notifications.show({ color: 'green', title: 'Saved', message: 'Done', autoClose: false });
+    });
+    expect(await screen.findByRole('button', { name: 'Close notification' })).toBeInTheDocument();
+    expect(document.querySelector('.constellation-notification-description')).not.toBeNull();
+    act(() => notifications.clean());
+  });
+
+  // #13-U3
+  it('#13-U3 puts the border-control class on the Select input', () => {
+    renderWithProviders(<Select label="Status" data={['Open']} />);
+    expect(screen.getByRole('combobox', { name: 'Status' })).toHaveClass(
+      'constellation-border-control',
+    );
   });
 });
