@@ -462,6 +462,8 @@ describe('ConstellationProvider props', () => {
   // #13-U3
   it('#13-U3 puts the border-control class on the Select input', () => {
     renderWithProviders(<Select label="Status" data={['Open']} />);
-    expect(screen.getByRole('combobox', { name: 'Status' })).toHaveClass('constellation-border-control');
+    expect(screen.getByRole('combobox', { name: 'Status' })).toHaveClass(
+      'constellation-border-control',
+    );
   });
 });
