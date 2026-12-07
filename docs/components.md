@@ -6,6 +6,8 @@ All components must be inside `ConstellationProvider`.
 
 Application shell (guideline section 5.1). It has a header, a navbar with links, and the main area. On a small screen the navbar folds and a burger button opens it. The component does not depend on a router.
 
+`AppLayout` renders a skip link "Skip to main content" as the first focus stop, before the header. It shows only when it has focus. When the user activates it, the focus moves to `main` and the URL does not change, so a router sees no new location. `main` has `id="main-content"` and `tabIndex={-1}`. The package exports the id as `MAIN_CONTENT_ID`. Do not add a second skip link and do not set another `id` on `main`.
+
 The header is 48px high. The header items are in this order:
 
 1. The `Burger`, below the `sm` breakpoint only.

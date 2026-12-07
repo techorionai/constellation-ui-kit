@@ -9,7 +9,7 @@ The kit is not in a package registry. Each release has a tarball. Add the tarbal
 ```json
 {
   "dependencies": {
-    "@techorionai/constellation-ui-kit": "https://github.com/techorionai/constellation-ui-kit/releases/download/v0.4.2/techorionai-constellation-ui-kit-0.4.2.tgz"
+    "@techorionai/constellation-ui-kit": "https://github.com/techorionai/constellation-ui-kit/releases/download/v0.5.0/techorionai-constellation-ui-kit-0.5.0.tgz"
   }
 }
 ```

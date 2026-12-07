@@ -4,6 +4,8 @@
 
 `ConstellationProvider` wraps `MantineProvider` with `constellationTheme` and the color scheme `auto`. It also adds `Notifications` at the position `top-right` with a limit of 5 notifications. Put it at the root of your application.
 
+Each notification close button has the accessible name "Close notification". A `closeButtonProps` value in an app replaces this default, so it must keep the `aria-label`. The description of a notification with a title uses `--mantine-color-dimmed` (4.5:1 or more). A notification with no title keeps the Mantine text color.
+
 ```tsx
 // Define the overrides one time, outside the component.
 const themeOverride: MantineThemeOverride = { primaryColor: 'teal' };
@@ -123,34 +125,34 @@ The text of the `light`, `subtle`, and `transparent` variants for the semantic c
 
 ### Focus
 
-The kit `styles.css` defines the class `constellation-focus`. Keyboard focus shows a 2px outline with `constellation.7` in the light scheme and `constellation.4` in the dark scheme. Mouse focus shows no outline.
+The kit `styles.css` defines the class `constellation-focus`. Keyboard focus shows a 2px outline with `constellation.7` in the light scheme and `constellation.4` in the dark scheme. Mouse focus shows no outline. Text and select inputs (`TextInput`, `Select`, `MultiSelect`, `PasswordInput` and other inputs with the class `constellation-border-control`) show the same 2px outline with `:focus` and `:focus-within`, because a non-searchable `Select` is a readonly input and some inputs use a wrapper. Checkboxes, radios, buttons and links keep `:focus-visible`.
 
 ### Component defaults
 
 `constellationComponentDefaults` sets these defaults. Do not repeat these props on each component.
 
-| Component                               | Default props                                                    |
-| --------------------------------------- | ---------------------------------------------------------------- |
-| `Badge`                                 | `variant: 'light'`, `size: 'sm'`                                 |
-| `ActionIcon`                            | `variant: 'subtle'`                                              |
-| `Card`                                  | `withBorder: true`, `padding: 'md'`                              |
-| `Paper`                                 | `withBorder: true`, `p: 'md'`                                    |
-| `Table`                                 | `highlightOnHover: true`, `verticalSpacing: 'xs'`                |
-| `Tooltip`                               | `withArrow: true`, `openDelay: 300`                              |
-| `Modal`                                 | `centered: true`, `overlayProps: { backgroundOpacity: 0.55 }`    |
-| `Drawer`                                | `position: 'right'`, `size: 'lg'`                                |
-| `Menu`                                  | `withinPortal: true`, `shadow: 'md'`                             |
-| `Select`, `MultiSelect`, `Autocomplete` | `comboboxProps: { shadow: 'md' }`                                |
-| `Notification`                          | `withBorder: true`                                               |
-| `Loader`                                | `type: 'oval'`                                                   |
-| `EmptyState`                            | `size: 'md'`, `align: 'center'`                                  |
-| `Input`, `Checkbox`, `Radio`, `Switch`  | The class `constellation-border-control`. See "Control borders". |
+| Component                               | Default props                                                                                                                                              |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Badge`                                 | `variant: 'light'`, `size: 'sm'`                                                                                                                           |
+| `ActionIcon`                            | `variant: 'subtle'`                                                                                                                                        |
+| `Card`                                  | `withBorder: true`, `padding: 'md'`                                                                                                                        |
+| `Paper`                                 | `withBorder: true`, `p: 'md'`                                                                                                                              |
+| `Table`                                 | `highlightOnHover: true`, `verticalSpacing: 'xs'`                                                                                                          |
+| `Tooltip`                               | `withArrow: true`, `openDelay: 300`                                                                                                                        |
+| `Modal`                                 | `centered: true`, `overlayProps: { backgroundOpacity: 0.55 }`                                                                                              |
+| `Drawer`                                | `position: 'right'`, `size: 'lg'`                                                                                                                          |
+| `Menu`                                  | `withinPortal: true`, `shadow: 'md'`                                                                                                                       |
+| `Select`, `MultiSelect`, `Autocomplete` | `comboboxProps: { shadow: 'md' }`                                                                                                                          |
+| `Notification`                          | `withBorder: true`, `closeButtonProps: { 'aria-label': 'Close notification' }`, and the class `constellation-notification-description` on the description. |
+| `Loader`                                | `type: 'oval'`                                                                                                                                             |
+| `EmptyState`                            | `size: 'md'`, `align: 'center'`                                                                                                                            |
+| `Input`, `Checkbox`, `Radio`, `Switch`  | The class `constellation-border-control`. See "Control borders".                                                                                           |
 
 ### Control borders
 
 The Mantine border of an input has a contrast of 1.5:1 on white. A control border must have 3:1 (WCAG 1.4.11). The kit gives the class `constellation-border-control` to the `input` part of `Input`, the `input` part of `Checkbox`, the `radio` part of `Radio`, and the `track` part of `Switch`. The color is `gray.6` in the light scheme and `dark.2` in the dark scheme.
 
-- The rule changes only the default state. The error, success, focus, checked, indeterminate, and disabled states keep the Mantine colors.
+- The border rule changes only the default state. The error, success, focus, checked, indeterminate, and disabled states keep the Mantine border colors. The focus state of a text or select input also shows the focus outline (see "Focus").
 - For an input, the rule sets the Mantine variable `--input-bd`.
 - The Mantine `Switch` track has no border. The rule draws the edge of an unchecked track with an inset shadow. The size of the track does not change.
 
