@@ -5,6 +5,7 @@ import { NavigationProgress } from '@mantine/nprogress';
 import { ColorSchemeToggle } from './ColorSchemeToggle';
 import { SpotlightButton } from './SpotlightButton';
 import { useSmallScreen } from './useSmallScreen';
+import { FOCUS_CLASS } from '../theme/theme';
 import classes from './components.module.css';
 
 export interface NavItem {
@@ -13,6 +14,9 @@ export interface NavItem {
   /** A Tabler icon with `ICON_SM` and `ICON_STROKE_SM` (guideline section 11.2). */
   icon?: ReactNode;
 }
+
+/** The `id` of the `main` element. The skip link of `AppLayout` points to it. */
+export const MAIN_CONTENT_ID = 'main-content';
 
 /** The height of the header in pixels (guideline section 5.1). */
 export const HEADER_HEIGHT = 48;
@@ -61,6 +65,17 @@ export function AppLayout({
       navbar={{ width: 240, breakpoint: 'sm', collapsed: { mobile: !opened } }}
       padding="md"
     >
+      <a
+        href={`#${MAIN_CONTENT_ID}`}
+        className={`constellation-skip-link ${FOCUS_CLASS}`}
+        onClick={(event) => {
+          // Move the focus and keep the URL. A fragment link adds a history entry for a router.
+          event.preventDefault();
+          document.getElementById(MAIN_CONTENT_ID)?.focus();
+        }}
+      >
+        Skip to main content
+      </a>
       <AppShell.Header>
         {/* In the header landmark, not in a portal. The bar has a fixed position at the top. */}
         <NavigationProgress aria-label="Page load progress" withinPortal={false} />
@@ -99,7 +114,9 @@ export function AppLayout({
           </div>
         ))}
       </AppShell.Navbar>
-      <AppShell.Main>{children}</AppShell.Main>
+      <AppShell.Main id={MAIN_CONTENT_ID} tabIndex={-1}>
+        {children}
+      </AppShell.Main>
     </AppShell>
   );
 }

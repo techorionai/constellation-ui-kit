@@ -24,6 +24,9 @@ import {
 /** The class of `global.css` that gives a control the `border-control` color. */
 export const BORDER_CONTROL_CLASS = 'constellation-border-control';
 
+/** The class of `global.css` that gives the notification description a passing text color. */
+export const NOTIFICATION_DESCRIPTION_CLASS = 'constellation-notification-description';
+
 /** Component defaults of guideline section 3.7. Apps must not repeat these props. */
 export const constellationComponentDefaults: MantineThemeComponents = {
   Badge: Badge.extend({ defaultProps: { variant: 'light', size: 'sm' } }),
@@ -40,7 +43,10 @@ export const constellationComponentDefaults: MantineThemeComponents = {
   Select: Select.extend({ defaultProps: { comboboxProps: { shadow: 'md' } } }),
   MultiSelect: MultiSelect.extend({ defaultProps: { comboboxProps: { shadow: 'md' } } }),
   Autocomplete: Autocomplete.extend({ defaultProps: { comboboxProps: { shadow: 'md' } } }),
-  Notification: Notification.extend({ defaultProps: { withBorder: true } }),
+  Notification: Notification.extend({
+    defaultProps: { withBorder: true, closeButtonProps: { 'aria-label': 'Close notification' } },
+    classNames: { description: NOTIFICATION_DESCRIPTION_CLASS },
+  }),
   Loader: Loader.extend({ defaultProps: { type: 'oval' } }),
   EmptyState: EmptyState.extend({ defaultProps: { size: 'md', align: 'center' } }),
   Input: Input.extend({ classNames: { input: BORDER_CONTROL_CLASS } }),
