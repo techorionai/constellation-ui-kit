@@ -7,7 +7,19 @@ import '@mantine/spotlight/styles.css';
 import '@mantine/nprogress/styles.css';
 import 'mantine-datatable/styles.css';
 import '@techorionai/constellation-ui-kit/styles.css';
-import { Alert, Badge, Checkbox, Code, Group, Stack, TextInput, Title } from '@mantine/core';
+import {
+  Alert,
+  Badge,
+  Button,
+  Checkbox,
+  Code,
+  Group,
+  Select,
+  Stack,
+  TextInput,
+  Title,
+} from '@mantine/core';
+import { notifications } from '@mantine/notifications';
 import { DatesProvider } from '@mantine/dates';
 import { ModalsProvider } from '@mantine/modals';
 import { IconLayoutDashboard } from '@tabler/icons-react';
@@ -94,6 +106,37 @@ function ActorCheck() {
   );
 }
 
+/** Integration tests #13-I1 to #13-I8: a Select and notifications that stay open. */
+function FocusCheck() {
+  return (
+    <Stack mt="xl">
+      <Title order={2}>Focus check</Title>
+      <Select label="Focus select" data={['Open', 'Closed']} clearable />
+      <Group>
+        <Button
+          variant="default"
+          onClick={() =>
+            notifications.show({
+              color: 'green',
+              title: 'Ticket assigned',
+              message: 'The ticket is assigned to Ada.',
+              autoClose: false,
+            })
+          }
+        >
+          Show notification
+        </Button>
+        <Button
+          variant="default"
+          onClick={() => notifications.show({ message: 'Filters cleared.', autoClose: false })}
+        >
+          Show message
+        </Button>
+      </Group>
+    </Stack>
+  );
+}
+
 function HomePage() {
   const [retries, setRetries] = useState(0);
   return (
@@ -108,6 +151,7 @@ function HomePage() {
       />
       <Code data-testid="retries">retries: {retries}</Code>
       <ConfirmAction label="Delete" message="Delete this item?" onConfirm={() => {}} danger />
+      <FocusCheck />
       <ActorCheck />
       <TokenCheck />
     </>

@@ -2,7 +2,14 @@ import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Spotlight, spotlight } from '@mantine/spotlight';
 import { renderWithProviders } from '../testing';
-import { AppLayout, HEADER_HEIGHT, type AppLayoutProps, type NavItem } from './AppLayout';
+import * as kit from '../index';
+import {
+  AppLayout,
+  HEADER_HEIGHT,
+  MAIN_CONTENT_ID,
+  type AppLayoutProps,
+  type NavItem,
+} from './AppLayout';
 
 const items: NavItem[] = [
   { label: 'Tickets', path: '/tickets' },
@@ -27,7 +34,8 @@ describe('AppLayout', () => {
         <p>Content</p>
       </AppLayout>,
     );
-    const links = screen.getAllByRole('link');
+    // The first link is the skip link (#13-U4).
+    const links = screen.getAllByRole('link').slice(1);
     expect(links).toHaveLength(3);
     links.forEach((link) => expect(link).toHaveAttribute('data-custom', 'yes'));
     expect(screen.getByText('User menu')).toBeInTheDocument();
@@ -163,5 +171,48 @@ describe('AppLayout header', () => {
   it('renders one navigation progress bar', () => {
     renderWithProviders(<AppLayout appName="Helpdesk" navItems={items} />);
     expect(document.querySelectorAll('.mantine-Progress-root')).toHaveLength(1);
+  });
+
+  // #13-U4
+  it('#13-U4 renders the skip link as the first focusable element', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <AppLayout appName="Helpdesk" navItems={items}>
+        <p>Content</p>
+      </AppLayout>,
+    );
+    const link = screen.getByRole('link', { name: 'Skip to main content' });
+    expect(link).toHaveAttribute('href', '#main-content');
+    await user.tab();
+    expect(link).toHaveFocus();
+    const main = screen.getByRole('main');
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(main).toHaveAttribute('id', 'main-content');
+    expect(main).toHaveAttribute('tabindex', '-1');
+  });
+
+  // #13-U5
+  it('#13-U5 moves the focus to main and keeps the URL', async () => {
+    const user = userEvent.setup();
+    const before = window.location.href;
+    renderWithProviders(
+      <AppLayout appName="Helpdesk" navItems={items}>
+        <p>Content</p>
+      </AppLayout>,
+    );
+    await user.tab();
+    const link = screen.getByRole('link', { name: 'Skip to main content' });
+    expect(link).toHaveFocus();
+    expect(link).toHaveClass('constellation-focus');
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('main')).toHaveFocus();
+    expect(window.location.href).toBe(before);
+    expect(window.location.hash).toBe('');
+  });
+
+  // #13-U7
+  it('#13-U7 exports MAIN_CONTENT_ID from the package entry', () => {
+    expect(kit.MAIN_CONTENT_ID).toBe('main-content');
+    expect(MAIN_CONTENT_ID).toBe('main-content');
   });
 });

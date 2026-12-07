@@ -1,4 +1,6 @@
 import type { ReactElement } from 'react';
+import { act, screen } from '@testing-library/react';
+import { notifications } from '@mantine/notifications';
 import { axe } from 'vitest-axe';
 import { renderWithProviders } from '../testing';
 import { AppLayout } from './AppLayout';
@@ -109,5 +111,19 @@ describe.each(['light', 'dark'])('accessibility in the %s scheme', (scheme) => {
   it.each(Object.keys(cases))('U17 A-U12 B-U15 %s has no violation', async (name) => {
     const { container } = renderWithProviders(cases[name]!());
     expect(await axe(container, { rules: { region: { enabled: false } } })).toHaveNoViolations();
+  });
+
+  // #13-U6
+  it('#13-U6 an open notification has no violation', async () => {
+    const { container } = renderWithProviders(<p>Page</p>);
+    act(() => {
+      notifications.show({ color: 'green', title: 'Saved', message: 'Done', autoClose: false });
+    });
+    await screen.findByRole('button', { name: 'Close notification' });
+    expect(
+      await axe(document.body, { rules: { region: { enabled: false } } }),
+    ).toHaveNoViolations();
+    expect(container).toBeTruthy();
+    act(() => notifications.clean());
   });
 });
