@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { useState } from 'react';
 import { renderWithProviders, screen, userEvent, waitFor, within } from '../testing';
 import { InlineSelect, type InlineSelectOption } from './InlineSelect';
@@ -527,5 +529,19 @@ describe('DurationInput', () => {
     await user.type(amount(), '{Backspace}5');
     expect(onValidityChange).toHaveBeenCalledTimes(4);
     expect(within(document.body).queryByText(/Enter a value/)).toBeNull();
+  });
+
+  // #15-R16
+  it('#15-R16 gives the legend the label font weight of the Mantine inputs', () => {
+    renderWithProviders(<Harness initial={10080} />);
+    const legend = document.querySelector('legend') as HTMLElement;
+    const css = readFileSync(
+      join(process.cwd(), 'node_modules/@mantine/core/styles/Input.css'),
+      'utf8',
+    );
+    // The rule of the label of an input (the `label` of Select and TextInput).
+    const rule = /\.m_8fdc1311\s*\{[^}]*font-weight:\s*(var\([^)]*\))/.exec(css);
+    expect(rule).not.toBeNull();
+    expect(legend.style.fontWeight).toBe(rule?.[1]);
   });
 });

@@ -143,7 +143,7 @@ export function DurationInput({
           padding: 0,
           marginBottom: 'calc(var(--mantine-spacing-xs) / 2)',
           fontSize: 'var(--mantine-font-size-sm)',
-          fontWeight: 500,
+          fontWeight: 'var(--mantine-font-weight-medium)',
         },
       }}
     >
