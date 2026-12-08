@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { AppShell, Burger, Group, NavLink, Text } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { NavigationProgress } from '@mantine/nprogress';
@@ -18,8 +18,11 @@ export interface NavItem {
 /** The `id` of the `main` element. The skip link of `AppLayout` points to it. */
 export const MAIN_CONTENT_ID = 'main-content';
 
-/** The height of the header in pixels (guideline section 5.1). */
-export const HEADER_HEIGHT = 48;
+/**
+ * The height of the header in pixels (guideline section 5.1). `AppLayout` also sets it as the CSS
+ * variable `--constellation-header-height`, which a sticky side panel uses.
+ */
+export const APP_HEADER_HEIGHT = 48;
 
 export interface AppLayoutProps {
   /** Name of the application. It shows in the header. */
@@ -61,7 +64,8 @@ export function AppLayout({
   const isSmallScreen = useSmallScreen();
   return (
     <AppShell
-      header={{ height: HEADER_HEIGHT }}
+      header={{ height: APP_HEADER_HEIGHT }}
+      style={{ '--constellation-header-height': `${APP_HEADER_HEIGHT}px` } as CSSProperties}
       navbar={{ width: 240, breakpoint: 'sm', collapsed: { mobile: !opened } }}
       padding="md"
     >

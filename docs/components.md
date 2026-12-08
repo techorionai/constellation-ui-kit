@@ -119,7 +119,147 @@ Use `forActor` when a call has a subject and an actor (`sub` and `act`). Use `ap
 
 ## PageHeader
 
-Title (`h1`), optional `description`, and an `actions` slot.
+Title (`h1`), optional `description`, and an `actions` slot. Two optional props are for a record page (guideline section 5.8):
+
+- `breadcrumbs`: a node above the title row (the title and the `actions`), for example Mantine `Breadcrumbs` with the links of the app. The kit puts it in a `nav` element with the name "Breadcrumb". The kit has no router, so the app gives the link nodes.
+- `badges`: a node next to the title, for example the status and the priority of a record. Use `InlineSelect` with `variant="badge"` for a badge that the user can change.
+
+Put the ID prefix in the title, for example "#1042 Printer is offline". With no new props, the output is the same as in `v0.5.0`.
+
+## RecordDetailLayout
+
+The record detail template of guideline section 5.8. It has a `header`, a `main` column, and a `side` panel.
+
+```tsx
+<RecordDetailLayout
+  header={<PageHeader title="#1042 Printer is offline" breadcrumbs={crumbs} badges={badges} />}
+  main={<Conversation />}
+  side={<Properties />}
+  sideLabel="Record details"
+/>
+```
+
+- From the `md` breakpoint up, `main` has 8 columns and `side` has 4 columns. The `side` panel is an `aside` element with the name `sideLabel`. It is a panel with a border. In the dark scheme it has the `surface-card` color. It sticks below the header of `AppLayout` and scrolls by itself when it is higher than the viewport. The `aside` has `tabIndex={0}`, so a keyboard user can scroll it.
+- `AppLayout` sets the CSS variable `--constellation-header-height` (`APP_HEADER_HEIGHT`, 48 pixels). The sticky panel uses it. Without `AppLayout`, the fallback is `0px`.
+- Below `md`, `sideBelow="stack"` (default) puts the side panel after the main column. `sideBelow="tabs"` shows two tabs. The `tabs` mode needs `mainLabel`, for example "Conversation". The name of the second tab is `sideLabel`.
+- The layout has no loading state. Put `Skeleton` nodes in the three slots, so the loading page has the shape of the page.
+
+## InlineSelect
+
+A field that saves on change (guideline sections 5.8 and 7.8). The app owns the request. `onChange` is called at once with the new value. The app saves, and shows `notifyUndo`.
+
+| Prop          | Meaning                                                                                                             |
+| ------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `label`       | The name of the field. It is the label above the value.                                                             |
+| `value`       | The selected value, or `null`.                                                                                      |
+| `data`        | The options: `{ value, label, color? }`.                                                                            |
+| `onChange`    | Called with the new value. It is called with `null` only by the clear button.                                       |
+| `canEdit`     | `true` when the user has the write scope. Use `useAuth().hasScope(...)`. Without it, the field shows the read view. |
+| `pending`     | `true` while the app saves. The field is read only, shows a loader, and has `aria-busy`.                            |
+| `error`       | The error text of the last save. The field keeps the old value.                                                     |
+| `renderValue` | Renders a value in the read view and in the options, for example with `PersonLabel`.                                |
+| `renderLeft`  | Renders a part before the value in the edit view of the `field` variant, for example `PersonAvatar`.                |
+| `emptyText`   | The text for a `null` value. Default "None". It is also the placeholder.                                            |
+| `clearable`   | Shows the clear button. Default `false`. The field never clears a value when the user selects the current option.   |
+| `variant`     | `field` (default) or `badge`.                                                                                       |
+
+- The read view has the label above the value, with no colon. It has the same height as the edit field, so the layout does not move.
+- The kit does not disable a control. A disabled control with no reason is not allowed (guideline section 7.8).
+- `variant="badge"` is for the header of a record. The read view is a `Badge` with the `color` of the option. With `canEdit`, the badge is in a button with a chevron icon and the name "<label>: <value>. Change <label>". The button opens a list. The arrow keys move, `Enter` selects, and `Escape` closes the list and keeps the focus on the badge. With `error`, a small red text shows directly below the badge. The button has `aria-describedby` with the `id` of this text. The text does not change the height of the badge, so the badges of the header keep their line. Without `canEdit`, the plain badge has the label as visually hidden text, for example "Status: Open".
+
+```tsx
+<InlineSelect
+  variant="badge"
+  label="Status"
+  value={status}
+  data={STATUS_OPTIONS}
+  canEdit={hasScope('helpdesk:ticket:write')}
+  pending={mutation.isPending}
+  error={mutation.error?.message}
+  onChange={(next) => save(next)}
+/>
+```
+
+## InlineText
+
+A text field with a read view and an edit view (guideline sections 5.8 and 7.8).
+
+| Prop        | Meaning                                                                       |
+| ----------- | ----------------------------------------------------------------------------- |
+| `label`     | The name of the field. It is the label above the value.                       |
+| `value`     | The saved text.                                                               |
+| `onSave`    | `(value) => Promise<void>`. A rejection keeps the edit view open.             |
+| `canEdit`   | `true` when the user has the write scope.                                     |
+| `multiline` | Use a `Textarea`.                                                             |
+| `validate`  | `(value) => string \| null`. A text is an error text. `onSave` is not called. |
+| `emptyText` | The text for an empty value, for example "No description".                    |
+
+- The read view shows the text and an "Edit <label>" button. The edit view has the input, "Save", and "Cancel". `Escape` cancels. After "Save" or "Cancel", the focus goes back to the "Edit" button.
+- "Save" is never disabled. With no change, "Save" closes the edit view and does not call `onSave`. While `onSave` runs, "Save" shows a loader.
+- When `onSave` rejects, the field stays in the edit view, keeps the new text, and shows the `message` of the error below the input. Without a message, the text is "The change was not saved. Try again." The input has `aria-invalid` and the focus.
+
+## Notification helpers
+
+`notifySuccess(title, message?)`, `notifyUndo(title, message, onUndo)`, and `notifyError(title, message?)` use `@mantine/notifications`, which `ConstellationProvider` mounts (guideline section 10.2).
+
+| Helper          | Color   | Closes                                                                                                                                                   |
+| --------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `notifySuccess` | `green` | After 4 seconds.                                                                                                                                         |
+| `notifyUndo`    | `green` | After 8 seconds. The timer stops while the notification has the pointer or the keyboard focus. It starts again when both leave. It has an "Undo" button. |
+| `notifyError`   | `red`   | Never by itself.                                                                                                                                         |
+
+A click on "Undo" calls `onUndo` one time and closes the notification. Each field that saves on change is also a path to undo with the keyboard, because the user can select the old value again.
+
+## PersonLabel
+
+An avatar and a name for a person in a list, a field, or a conversation (guideline section 13.10). Props: `id`, `name?`, `type?` (default `user`), and `size?` (`sm` or `md`). `PersonAvatar` is the avatar alone (props `name?`, `type?`, `size?`), for example for `InlineSelect` `renderLeft`. The avatar is gray and has the initials of the name, or the icon of the type when there is no name. With no name, the text is the type word and the first 8 characters of `id`, for example "User 1a2b3c4d", and a tooltip shows the full `id`. The avatar is `aria-hidden`. It is not a `Badge`. Use `ActorBadge` for the attribution of a change.
+
+## timerState and TimerProgress
+
+`timerState({ dueAt, totalMs?, now, completedAt?, stoppedAt?, breached?, pausedAt? })` returns `{ status, text, color, progress? }` (guideline section 12.5). The kit has no domain data, so the app gives `totalMs`, the total time of the target. Without `totalMs`, the helper uses only the 1 hour rule and gives no `progress`. A time value that is not a valid date throws a `RangeError`, so that bad data does not show as a state.
+
+The inputs apply in this order: `stoppedAt`, `completedAt`, `pausedAt`, `dueAt`. The first input that applies gives the status. A target is breached if `breached` is `true`, or if the time of the status (stop, completion, pause, or `now`) is after `dueAt`. A breached target is `red` in all statuses. `due_soon` starts when 25 percent or less of `totalMs` remains, or when strictly less than 1 hour remains.
+
+| Inputs                                     | Status      | Color    | Text                   |
+| ------------------------------------------ | ----------- | -------- | ---------------------- |
+| `stoppedAt`                                | `stopped`   | `gray`   | "Stopped"              |
+| `stoppedAt`, breached                      | `stopped`   | `red`    | "Stopped, breached"    |
+| `completedAt`                              | `completed` | `green`  | "Met"                  |
+| `completedAt`, breached                    | `completed` | `red`    | "Met, breached"        |
+| `pausedAt`                                 | `paused`    | `gray`   | "Paused, 2 hours left" |
+| `pausedAt`, breached                       | `paused`    | `red`    | "Paused, breached"     |
+| `dueAt` in the past                        | `breached`  | `red`    | "Breached 2 hours ago" |
+| `dueAt`, 25% or less, or under 1 hour left | `due_soon`  | `orange` | "Due in 20 minutes"    |
+| `dueAt`, other                             | `on_track`  | `gray`   | "Due in 3 hours"       |
+
+`TimerProgress` takes a `label` and a `state` (the result of `timerState`, or `null`). It shows the label, the text, and a `Progress` bar. The bar has `aria-label` and `aria-valuetext` with the text, so the color is also in the text. With `null`, it shows "No target" and no bar.
+
+## formatDurationLong and splitMinutes
+
+`formatDurationLong(ms)` gives a duration in words with a maximum of 2 units. Each unit rounds down, and the units after the second are dropped. Examples: "less than 1 minute", "20 minutes", "1 hour", "1 day 3 hours", "7 days". `splitMinutes(minutes)` returns `{ value, unit }` with the largest unit (`days`, `hours`, or `minutes`) that divides the value with no remainder. 10080 gives 7 days, 1500 gives 25 hours, and 90 gives 90 minutes.
+
+## DurationInput
+
+A duration in minutes with a number input and a unit select (minutes, hours, days) in one `Fieldset` (guideline section 12.5). The user never sees raw minutes.
+
+| Prop               | Meaning                                                                                                                             |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `label`            | The name of the field.                                                                                                              |
+| `value`            | The duration in minutes, or `null` for no target.                                                                                   |
+| `onChange`         | Called with `null` (empty) or with minutes from `min` to `max`. A value out of range does not call it.                              |
+| `onBlur`           | Called when the focus leaves the number input. The app can save here.                                                               |
+| `onUnitChange`     | Called after the user selects a unit, with the new minutes (or `null`). The app can save here. Not called for a value out of range. |
+| `onValidityChange` | Called with `false` when the range error shows, and with `true` when it goes away. It is called only when the state changes.        |
+| `min`, `max`       | The range in minutes.                                                                                                               |
+| `required`         | An empty value is an error.                                                                                                         |
+| `pending`, `error` | As for `InlineSelect`. The error text shows below the field.                                                                        |
+
+- The unit is internal state. The input picks it with `splitMinutes` on mount, and when a new `value` is not the last value that it sent with `onChange`. The unit does not change while the user types.
+- A value out of range shows an error text in words, for example "Enter a value from 1 minute to 365 days." The inputs have `aria-invalid` and `aria-errormessage`. The fieldset has `aria-describedby` with the error text, which has `role="alert"`. With `required`, the number input has `aria-required`. A parent with a "Save" button reads `onValidityChange`, because the parent keeps the last valid value.
+
+## formatListRange
+
+`formatListRange(first, count, total?)` gives the range text of a list page (guideline section 9.7). `formatListRange(1, 25, 140)` gives "1 to 25 of 140". With no `total`, it gives "26 to 50". With `count` 0, it gives an empty string.
 
 ## ColorSchemeToggle
 
