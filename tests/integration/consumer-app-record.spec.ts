@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { setScheme } from './scheme';
 
-// Integration tests E1 to E13 of issue #15. The page is `/record` of the consumer app.
+// Integration tests E1 to E13 of issue #15. E14 to E17 are for the review findings of PR 16. The page is `/record` of the consumer app.
 
 const statusButton = (page: Page, value: string) =>
   page.getByRole('button', { name: `Status: ${value}. Change status` });
@@ -246,5 +246,51 @@ test.describe('record page', () => {
     await expect(
       page.getByText('Created 3 Dec 2026, 10:42. Changed 8 Dec 2026, 09:15.'),
     ).toBeVisible();
+  });
+
+  // E14 (R1)
+  test('E14 saves the response target when only the unit changes, with Undo', async ({ page }) => {
+    await page.goto('/record');
+    await unit(page).click();
+    await page.getByRole('option', { name: 'hours' }).click();
+    await expect(page.getByText('Response target changed')).toBeVisible();
+    await expect(amount(page)).toHaveValue('7');
+    await expect(unit(page)).toHaveValue('hours');
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(amount(page)).toHaveValue('7');
+    await expect(unit(page)).toHaveValue('days');
+  });
+
+  // E15 (R12)
+  test('E15 gives the side panel a surface that differs from the page in the dark scheme', async ({
+    page,
+  }) => {
+    await setScheme(page, 'dark');
+    await page.goto('/record');
+    const colors = await page.evaluate(() => {
+      const aside = document.querySelector('aside[aria-label="Record details"]')!;
+      return {
+        panel: getComputedStyle(aside).backgroundColor,
+        page: getComputedStyle(document.body).backgroundColor,
+      };
+    });
+    expect(colors.panel).not.toBe(colors.page);
+  });
+
+  // E16 (R15, R14)
+  test('E16 keeps the badges on one line after a save error, and the action on the title line', async ({
+    page,
+  }) => {
+    await page.goto('/record');
+    const priority = page.getByRole('button', { name: 'Priority: Normal. Change priority' });
+    const before = (await priority.boundingBox())!;
+    await priority.click();
+    await page.getByRole('option', { name: 'Urgent' }).click();
+    await expect(page.getByText('The change was not saved. Try again.')).toBeVisible();
+    const after = (await priority.boundingBox())!;
+    expect(Math.abs(after.y - before.y)).toBeLessThan(1);
+    const title = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
+    const action = (await page.getByRole('button', { name: 'Assign to me' }).boundingBox())!;
+    expect(Math.abs(action.y + action.height / 2 - (title.y + title.height / 2))).toBeLessThan(12);
   });
 });

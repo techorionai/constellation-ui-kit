@@ -26,20 +26,22 @@ export interface PageHeaderProps {
 export function PageHeader({ title, description, actions, breadcrumbs, badges }: PageHeaderProps) {
   const heading = <Title order={1}>{title}</Title>;
   return (
-    <Group justify="space-between" align="flex-start" mb="lg" wrap="wrap">
-      <Stack gap={4}>
-        {breadcrumbs ? <nav aria-label="Breadcrumb">{breadcrumbs}</nav> : null}
-        {badges ? (
-          <Group gap="sm" wrap="wrap" align="center">
-            {heading}
-            {badges}
-          </Group>
-        ) : (
-          heading
-        )}
-        {description ? <Text c="dimmed">{description}</Text> : null}
-      </Stack>
-      {actions ? <Group>{actions}</Group> : null}
-    </Group>
+    <Stack gap={4} mb="lg">
+      {breadcrumbs ? <nav aria-label="Breadcrumb">{breadcrumbs}</nav> : null}
+      <Group justify="space-between" align="flex-start" wrap="wrap">
+        <Stack gap={4}>
+          {badges ? (
+            <Group gap="sm" wrap="wrap" align="center">
+              {heading}
+              {badges}
+            </Group>
+          ) : (
+            heading
+          )}
+          {description ? <Text c="dimmed">{description}</Text> : null}
+        </Stack>
+        {actions ? <Group>{actions}</Group> : null}
+      </Group>
+    </Stack>
   );
 }

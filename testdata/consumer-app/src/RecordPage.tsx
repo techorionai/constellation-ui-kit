@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   Anchor,
+  Box,
   Breadcrumbs,
   Button,
   Divider,
@@ -19,6 +20,7 @@ import {
   InlineText,
   notifyUndo,
   PageHeader,
+  PersonAvatar,
   PersonLabel,
   ProblemAlert,
   RecordDetailLayout,
@@ -59,7 +61,9 @@ const ME = 'grace';
 const SAVE_FAILED = 'The change was not saved. Try again.';
 const SAVE_MS = 500;
 
-const NOW = Date.now();
+// A fixed time, so that the activity, the timers, and the created and changed text agree.
+// The last activity is the last change (8 Dec 2026, 09:15).
+const NOW = new Date('2026-12-08T09:20:00').getTime();
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const ACTIVITY = [
@@ -177,12 +181,12 @@ function ErrorRecord() {
     <RecordDetailLayout
       sideLabel="Record details"
       header={
-        <>
+        <Box mb="lg">
           <VisuallyHidden component="h1">Record not loaded</VisuallyHidden>
           <nav aria-label="Breadcrumb">
             <Crumbs />
           </nav>
-        </>
+        </Box>
       }
       main={
         <ProblemAlert
@@ -221,17 +225,17 @@ function ReadyRecord({ canEdit }: { canEdit: boolean }) {
   const labelOf = (data: InlineSelectOption[], value: string | null) =>
     data.find((option) => option.value === value)?.label ?? 'None';
 
-  async function commitTarget() {
-    if (!targetValid || draft === target) return;
+  async function commitTarget(next: number | null = draft, valid = targetValid) {
+    if (!valid || next === target) return;
     const previous = target;
     setTargetPending(true);
     setTargetError(undefined);
     await wait();
     setTargetPending(false);
-    setTarget(draft);
+    setTarget(next);
     notifyUndo(
       'Response target changed',
-      draft === null ? 'No target.' : `Now ${formatDurationLong(draft * MINUTE)}.`,
+      next === null ? 'No target.' : `Now ${formatDurationLong(next * MINUTE)}.`,
       () => {
         setTarget(previous);
         setDraft(previous);
@@ -364,6 +368,7 @@ function ReadyRecord({ canEdit }: { canEdit: boolean }) {
             error={assignee.error}
             emptyText="Unassigned"
             renderValue={person}
+            renderLeft={(value) => <PersonAvatar name={labelOf(PEOPLE, value)} size="sm" />}
             onChange={(next) =>
               assignee.change(next, 'Assignee changed', `Now ${labelOf(PEOPLE, next)}.`)
             }
@@ -381,6 +386,7 @@ function ReadyRecord({ canEdit }: { canEdit: boolean }) {
               onChange={setDraft}
               onValidityChange={setTargetValid}
               onBlur={() => void commitTarget()}
+              onUnitChange={(minutes) => void commitTarget(minutes, true)}
             />
           ) : (
             <div>

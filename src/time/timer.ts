@@ -39,14 +39,18 @@ const HOUR_MS = 3_600_000;
 const DUE_SOON_PART = 0.25;
 
 function ms(value: TimeValue): number {
-  return value instanceof Date ? value.getTime() : new Date(value).getTime();
+  const time = value instanceof Date ? value.getTime() : new Date(value).getTime();
+  if (Number.isNaN(time))
+    throw new RangeError(`timerState: "${String(value)}" is not a valid date`);
+  return time;
 }
 
 /**
  * Calculates the state of a timer (guideline section 12.5). The inputs apply in this order:
  * `stoppedAt`, `completedAt`, `pausedAt`, and then `dueAt`. The first input that applies gives
  * the status. A target is breached if `breached` is true, or if the time of the status is after
- * `dueAt`. A breached target is `red` in all statuses.
+ * `dueAt`. A breached target is `red` in all statuses. It throws a `RangeError` when a time value
+ * is not a valid date, so that bad data does not show as a state.
  */
 export function timerState(input: TimerInput): TimerState {
   const due = ms(input.dueAt);

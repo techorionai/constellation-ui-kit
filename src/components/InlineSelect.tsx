@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react';
-import { Badge, Combobox, Loader, Select, Text, useCombobox } from '@mantine/core';
+import { Badge, Combobox, Loader, Select, Text, useCombobox, VisuallyHidden } from '@mantine/core';
 import { IconChevronDown } from '@tabler/icons-react';
 import { ICON_SM, ICON_STROKE_SM } from '../icons';
 import { FOCUS_CLASS } from '../theme/theme';
@@ -28,6 +28,11 @@ export interface InlineSelectProps {
   error?: string;
   /** Renders the value in the read view and the options, for example with `PersonLabel`. */
   renderValue?: (value: string) => ReactNode;
+  /**
+   * Renders a part before the value in the edit view of the `field` variant, for example the
+   * avatar of a person. The text of the value stays in the input.
+   */
+  renderLeft?: (value: string) => ReactNode;
   /** The text for a `null` value. The default is "None". */
   emptyText?: string;
   /** Shows the clear button of the `field` variant. It calls `onChange(null)`. */
@@ -50,6 +55,7 @@ export function InlineSelect({
   pending = false,
   error,
   renderValue,
+  renderLeft,
   emptyText = 'None',
   clearable = false,
   variant = 'field',
@@ -77,9 +83,16 @@ export function InlineSelect({
         {valueText}
       </Badge>
     );
-    if (!canEdit) return badge;
+    if (!canEdit) {
+      return (
+        <span>
+          <VisuallyHidden component="span">{`${label}: `}</VisuallyHidden>
+          {badge}
+        </span>
+      );
+    }
     return (
-      <span>
+      <span className={classes.badgeField}>
         <Combobox
           store={combobox}
           readOnly={pending}
@@ -119,7 +132,12 @@ export function InlineSelect({
           </Combobox.Dropdown>
         </Combobox>
         {error ? (
-          <Text id={errorId} size="xs" c="var(--mantine-color-error)">
+          <Text
+            id={errorId}
+            size="xs"
+            c="var(--mantine-color-error)"
+            className={classes.badgeError}
+          >
             {error}
           </Text>
         ) : null}
@@ -158,6 +176,7 @@ export function InlineSelect({
       readOnly={pending}
       aria-busy={pending || undefined}
       error={error}
+      leftSection={value !== null && renderLeft ? renderLeft(value) : undefined}
       rightSection={pending ? <Loader size={16} /> : undefined}
       renderOption={renderValue ? ({ option }) => <>{renderValue(option.value)}</> : undefined}
       onChange={(next) => {

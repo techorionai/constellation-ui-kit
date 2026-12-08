@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
+import { DEFAULT_THEME } from '@mantine/core';
 import { renderWithProviders, screen, userEvent } from '../testing';
 import { AppLayout, APP_HEADER_HEIGHT } from './AppLayout';
 import { PageHeader } from './PageHeader';
-import { RecordDetailLayout } from './RecordDetailLayout';
+import { BELOW_MD_QUERY, RecordDetailLayout } from './RecordDetailLayout';
 import { PersonLabel } from './PersonLabel';
 import { TimerProgress } from './TimerProgress';
 import { timerState } from '../time/timer';
@@ -55,6 +56,12 @@ describe('RecordDetailLayout', () => {
     expect(aside).toHaveTextContent('Side text');
     expect(aside.className).toContain('recordSide');
     expect(aside).toHaveAttribute('tabindex', '0');
+    // #15-R10: the sticky rule is in the CSS module (jsdom does not apply it, E2 checks it).
+    const rule = cssRule(readCss(), '.recordSide', 'min-width: $mantine-breakpoint-md');
+    expect(rule).toMatch(/position:\s*sticky/);
+    expect(rule).toMatch(/top:\s*calc\(var\(--constellation-header-height, 0px\)/);
+    expect(rule).toMatch(/max-height:\s*calc\(\s*100dvh/);
+    expect(rule).toMatch(/overflow-y:\s*auto/);
     expect(screen.getByText('Main text')).toBeInTheDocument();
   });
 
@@ -100,7 +107,50 @@ describe('RecordDetailLayout', () => {
     const css = readCss();
     expect(css).toContain('var(--constellation-header-height, 0px)');
   });
+
+  // #15-R8
+  it('#15-R8 uses the md breakpoint of the theme in the CSS and in BELOW_MD_QUERY', () => {
+    const md = DEFAULT_THEME.breakpoints.md;
+    expect(md).toBe('62em');
+    expect(BELOW_MD_QUERY).toBe('(max-width: 61.99em)');
+    expect(readCss()).toContain('@media (min-width: $mantine-breakpoint-md)');
+    expect(readFileSync('postcss.config.cjs', 'utf8')).toContain(
+      `'mantine-breakpoint-md': '${md}'`,
+    );
+  });
+
+  // #15-R7
+  it('#15-R7 renders the small layout in the first render, with no tabindex on the aside', () => {
+    withBelowMd(() => {
+      const seen: (string | null)[] = [];
+      function Probe() {
+        return (
+          <RecordDetailLayout
+            {...parts}
+            side={
+              <p
+                ref={(node) =>
+                  void seen.push(node?.closest('aside')?.getAttribute('tabindex') ?? null)
+                }
+              >
+                Side
+              </p>
+            }
+          />
+        );
+      }
+      renderWithProviders(<Probe />);
+      expect(seen.every((value) => value === null)).toBe(true);
+    });
+  });
 });
+
+/** Gives the text of the first rule of `selector` inside the block that starts with `media`. */
+function cssRule(css: string, selector: string, media: string): string {
+  const start = css.indexOf(media);
+  const open = css.indexOf(`${selector} {`, start);
+  return css.slice(open, css.indexOf('}', open));
+}
 
 function readCss(): string {
   return readFileSync('src/components/components.module.css', 'utf8');

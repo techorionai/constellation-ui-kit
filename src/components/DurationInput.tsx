@@ -19,6 +19,12 @@ export interface DurationInputProps {
   onChange: (minutes: number | null) => void;
   /** Called when the focus leaves the number input. The app can save here. */
   onBlur?: () => void;
+  /**
+   * Called after the user selects a unit, with the new value in minutes (or `null`). The app can
+   * save here. It is not called when the new value is out of range. The value is a parameter
+   * because the parent has not yet re-rendered with it.
+   */
+  onUnitChange?: (minutes: number | null) => void;
   /** Called when the range error shows (`false`) or goes away (`true`). */
   onValidityChange?: (valid: boolean) => void;
   /** The smallest value in minutes. */
@@ -54,6 +60,7 @@ export function DurationInput({
   value,
   onChange,
   onBlur,
+  onUnitChange,
   onValidityChange,
   min,
   max,
@@ -66,7 +73,6 @@ export function DurationInput({
   const [rangeError, setRangeError] = useState<string | null>(null);
   const lastSent = useRef<number | null>(value);
   const valid = useRef(true);
-  const amountInput = useRef<HTMLInputElement>(null);
 
   const setValidity = (next: boolean) => {
     if (valid.current === next) return;
@@ -87,44 +93,60 @@ export function DurationInput({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
 
-  const apply = (amount: number | string, unit: DurationUnit) => {
+  /** Gives the value that `onChange` got, or `valid: false` when the value is not valid. */
+  const apply = (
+    amount: number | string,
+    unit: DurationUnit,
+  ): { valid: true; minutes: number | null } | { valid: false } => {
     setState({ amount, unit });
     if (amount === '') {
       if (required) {
         setRangeError(rangeText(min, max));
         setValidity(false);
-        return;
+        return { valid: false };
       }
       setRangeError(null);
       setValidity(true);
       lastSent.current = null;
       onChange(null);
-      return;
+      return { valid: true, minutes: null };
     }
     const minutes = Number(amount) * MINUTES_PER_UNIT[unit];
     if (!Number.isInteger(minutes) || minutes < min || minutes > max) {
       setRangeError(rangeText(min, max));
       setValidity(false);
-      return;
+      return { valid: false };
     }
     setRangeError(null);
     setValidity(true);
     lastSent.current = minutes;
     onChange(minutes);
+    return { valid: true, minutes };
   };
 
   const shownError = rangeError ?? error;
   const invalid = shownError !== undefined;
-  // The error text is below the fieldset, not in the wrapper of the number input. Mantine sets
-  // `aria-describedby` from its own error element only, so the link to our text is set here.
-  useEffect(() => {
-    const element = amountInput.current;
-    if (!element) return;
-    if (invalid) element.setAttribute('aria-describedby', errorId);
-    else element.removeAttribute('aria-describedby');
-  }, [invalid, errorId]);
+  // The error text is below the inputs, not in the wrapper of the number input. Mantine sets
+  // `aria-describedby` from its own error element only. So the text is linked to the group (the
+  // fieldset) and, with `aria-errormessage`, to each input.
   return (
-    <Fieldset legend={label} variant="unstyled" p={0} aria-busy={pending || undefined}>
+    <Fieldset
+      legend={label}
+      variant="unstyled"
+      p={0}
+      mx={0}
+      aria-busy={pending || undefined}
+      aria-describedby={invalid ? errorId : undefined}
+      // The legend has the style of the label of a Mantine input (guideline section 7.8).
+      styles={{
+        legend: {
+          padding: 0,
+          marginBottom: 'calc(var(--mantine-spacing-xs) / 2)',
+          fontSize: 'var(--mantine-font-size-sm)',
+          fontWeight: 500,
+        },
+      }}
+    >
       <Group gap="xs" align="flex-start" wrap="nowrap">
         <NumberInput
           aria-label={`${label}, amount`}
@@ -138,7 +160,8 @@ export function DurationInput({
           readOnly={pending}
           aria-busy={pending || undefined}
           error={invalid}
-          ref={amountInput}
+          required={required}
+          aria-errormessage={invalid ? errorId : undefined}
           rightSection={pending ? <Loader size={16} /> : undefined}
           w={110}
         />
@@ -147,17 +170,20 @@ export function DurationInput({
           data={UNITS}
           value={state.unit}
           onChange={(next) => {
-            if (next) apply(state.amount, next as DurationUnit);
+            if (!next) return;
+            const result = apply(state.amount, next as DurationUnit);
+            if (result.valid) onUnitChange?.(result.minutes);
           }}
           allowDeselect={false}
           readOnly={pending}
           aria-busy={pending || undefined}
           error={invalid}
+          aria-errormessage={invalid ? errorId : undefined}
           w={130}
         />
       </Group>
       {shownError ? (
-        <Text id={errorId} size="sm" c="var(--mantine-color-error)" mt={4}>
+        <Text id={errorId} role="alert" size="sm" c="var(--mantine-color-error)" mt={4}>
           {shownError}
         </Text>
       ) : null}

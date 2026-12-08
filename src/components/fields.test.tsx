@@ -204,6 +204,28 @@ describe('InlineSelect badge variant', () => {
     expect(screen.queryByRole('combobox')).toBeNull();
   });
 
+  // #15-R2
+  it('#15-R2 gives the field label to a screen reader in the plain badge', () => {
+    renderWithProviders(badge({ canEdit: false }));
+    expect(screen.getByText('Status:')).toBeInTheDocument();
+    expect(screen.getByText('Status:').parentElement).toHaveTextContent('Status: Open');
+  });
+
+  // #15-R13
+  it('#15-R13 shows renderLeft in the edit view of the field variant', () => {
+    renderWithProviders(
+      <InlineSelect
+        label="Team"
+        value="support"
+        data={TEAMS}
+        onChange={() => {}}
+        canEdit
+        renderLeft={(value) => <span data-testid="left">{value}</span>}
+      />,
+    );
+    expect(screen.getByTestId('left')).toHaveTextContent('support');
+  });
+
   // #15-U33
   it('#15-U33 shows the error below the badge and keeps the old value', () => {
     renderWithProviders(badge({ error: 'The change was not saved. Try again.' }));
@@ -351,6 +373,8 @@ describe('DurationInput', () => {
     onChange?: (value: number | null) => void;
     onBlur?: () => void;
     onValidityChange?: (valid: boolean) => void;
+    onUnitChange?: (minutes: number | null) => void;
+    required?: boolean;
     pending?: boolean;
     error?: string;
   }) {
@@ -367,6 +391,8 @@ describe('DurationInput', () => {
             setValue(next);
           }}
           onBlur={props.onBlur}
+          onUnitChange={props.onUnitChange}
+          required={props.required}
           onValidityChange={props.onValidityChange}
           pending={props.pending}
           error={props.error}
@@ -388,6 +414,37 @@ describe('DurationInput', () => {
     await user.click(unit());
     await user.click(screen.getByRole('option', { name: 'hours' }));
     expect(onChange).toHaveBeenLastCalledWith(420);
+  });
+
+  // #15-R1
+  it('#15-R1 calls onUnitChange with the new minutes, and not for a value out of range', async () => {
+    const user = userEvent.setup();
+    const onUnitChange = vi.fn();
+    renderWithProviders(<Harness initial={10080} onUnitChange={onUnitChange} />);
+    await user.click(unit());
+    await user.click(screen.getByRole('option', { name: 'hours' }));
+    expect(onUnitChange).toHaveBeenCalledTimes(1);
+    expect(onUnitChange).toHaveBeenLastCalledWith(420);
+    await user.clear(amount());
+    await user.type(amount(), '9000');
+    await user.click(unit());
+    await user.click(screen.getByRole('option', { name: 'days' }));
+    expect(onUnitChange).toHaveBeenCalledTimes(1);
+  });
+
+  // #15-R4
+  it('#15-R4 sets aria-required and links the error text with React props', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Harness initial={10080} required />);
+    expect(amount()).toBeRequired();
+    await user.clear(amount());
+    const text = screen.getByRole('alert');
+    expect(amount()).toHaveAttribute('aria-errormessage', text.id);
+    expect(unit()).toHaveAttribute('aria-errormessage', text.id);
+    expect(screen.getByRole('group', { name: 'Response target' })).toHaveAttribute(
+      'aria-describedby',
+      text.id,
+    );
   });
 
   // #15-U21
@@ -451,7 +508,12 @@ describe('DurationInput', () => {
     await user.type(amount(), '366');
     const text = screen.getByText('Enter a value from 1 minute to 365 days.');
     expect(amount()).toHaveAttribute('aria-invalid', 'true');
-    expect(amount()).toHaveAttribute('aria-describedby', text.id);
+    expect(amount()).toHaveAttribute('aria-errormessage', text.id);
+    expect(screen.getByRole('group', { name: 'Response target' })).toHaveAttribute(
+      'aria-describedby',
+      text.id,
+    );
+    expect(text).toHaveAttribute('role', 'alert');
     expect(onValidityChange).toHaveBeenCalledTimes(1);
     expect(onValidityChange).toHaveBeenLastCalledWith(false);
     await user.clear(amount());

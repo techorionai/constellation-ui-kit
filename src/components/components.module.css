@@ -7,17 +7,31 @@
   overflow-wrap: anywhere;
 }
 
-/* Guideline section 5.8: the side panel of a record sticks below the header from `md` up. */
+/*
+ * Guideline sections 5.8 and 6.14: the side panel is a panel. It has a border and, in the dark
+ * scheme, the `surface-card` color (`dark.6`), which is different from the page background.
+ */
 .recordSide {
   min-width: 0;
+  padding: var(--mantine-spacing-md);
+  border: calc(0.0625rem * var(--mantine-scale)) solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-default);
 }
 
-@media (min-width: 62em) {
+:global([data-mantine-color-scheme='dark']) .recordSide {
+  background-color: var(--mantine-color-dark-6);
+}
+
+/* The breakpoint is the `md` breakpoint of the theme. `BELOW_MD_QUERY` has the same value. */
+@media (min-width: $mantine-breakpoint-md) {
   .recordSide {
     position: sticky;
     top: calc(var(--constellation-header-height, 0px) + var(--mantine-spacing-md));
     max-height: calc(
       100vh - var(--constellation-header-height, 0px) - (2 * var(--mantine-spacing-md))
+    );
+    max-height: calc(
+      100dvh - var(--constellation-header-height, 0px) - (2 * var(--mantine-spacing-md))
     );
     overflow-y: auto;
   }
@@ -50,4 +64,19 @@
 
 .badgeButton[aria-busy='true'] {
   cursor: progress;
+}
+
+/* The error text of a badge field does not change the height of the badge in the header. */
+.badgeField {
+  position: relative;
+  display: inline-block;
+}
+
+.badgeError {
+  position: absolute;
+  top: 100%;
+  inset-inline-start: 0;
+  width: max-content;
+  max-width: 16rem;
+  margin-top: calc(0.125rem * var(--mantine-scale));
 }

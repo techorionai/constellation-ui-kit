@@ -4,7 +4,7 @@ import { useMediaQuery } from '@mantine/hooks';
 import { FOCUS_CLASS } from '../theme/theme';
 import classes from './components.module.css';
 
-/** The media query below the `md` breakpoint of the theme (62em). */
+/** The media query below the `md` breakpoint of the theme (62em). The CSS module uses the same value. */
 export const BELOW_MD_QUERY = '(max-width: 61.99em)';
 
 interface RecordDetailLayoutBase {
@@ -41,7 +41,8 @@ export type RecordDetailLayoutProps = RecordDetailLayoutBase &
  */
 export function RecordDetailLayout(props: RecordDetailLayoutProps) {
   const { header, main, side, sideLabel } = props;
-  const belowMd = useMediaQuery(BELOW_MD_QUERY) ?? false;
+  // Read the query in the first render, so that a small screen does not render the large layout.
+  const belowMd = useMediaQuery(BELOW_MD_QUERY, false, { getInitialValueInEffect: false });
   if (props.sideBelow === 'tabs' && belowMd) {
     return (
       <>

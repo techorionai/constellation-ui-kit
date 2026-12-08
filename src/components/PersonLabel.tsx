@@ -37,6 +37,26 @@ function initialsOf(name: string): string {
   return `${first.charAt(0)}${last.charAt(0)}`.toUpperCase();
 }
 
+export type PersonAvatarProps = Pick<PersonLabelProps, 'name' | 'type' | 'size'>;
+
+/** The avatar of `PersonLabel`, with no name. It has no text for a screen reader. */
+export function PersonAvatar({ name, type = 'user', size = 'md' }: PersonAvatarProps) {
+  const known = Object.hasOwn(WORDS, type) ? WORDS[type as ActorType] : undefined;
+  const TypeIcon = known?.icon ?? IconQuestionMark;
+  const initials = name ? initialsOf(name) : '';
+  return (
+    <Avatar
+      size={size === 'sm' ? 'sm' : 'md'}
+      radius="xl"
+      color="gray"
+      variant="light"
+      aria-hidden="true"
+    >
+      {initials || <TypeIcon size={ICON_SM} stroke={ICON_STROKE_SM} aria-hidden="true" />}
+    </Avatar>
+  );
+}
+
 /**
  * An avatar and a name for a person in a list, a field, or a conversation (guideline section
  * 13.10). It is not a `Badge`. Use `ActorBadge` for the attribution of a change (section 13.3).
@@ -44,8 +64,6 @@ function initialsOf(name: string): string {
 export function PersonLabel({ name, id, type = 'user', size = 'md' }: PersonLabelProps) {
   const known = Object.hasOwn(WORDS, type) ? WORDS[type as ActorType] : undefined;
   const word = known?.word ?? 'Unknown actor';
-  const TypeIcon = known?.icon ?? IconQuestionMark;
-  const initials = name ? initialsOf(name) : '';
   const text = name || `${word} ${id.slice(0, SHORT_ID_LENGTH)}`;
   const label = (
     <Text component="span" size={size === 'sm' ? 'sm' : 'md'}>
@@ -54,15 +72,7 @@ export function PersonLabel({ name, id, type = 'user', size = 'md' }: PersonLabe
   );
   return (
     <Group component="span" gap="xs" wrap="nowrap" display="inline-flex">
-      <Avatar
-        size={size === 'sm' ? 'sm' : 'md'}
-        radius="xl"
-        color="gray"
-        variant="light"
-        aria-hidden="true"
-      >
-        {initials || <TypeIcon size={ICON_SM} stroke={ICON_STROKE_SM} aria-hidden="true" />}
-      </Avatar>
+      <PersonAvatar name={name} type={type} size={size} />
       {name ? label : <Tooltip label={id}>{label}</Tooltip>}
     </Group>
   );

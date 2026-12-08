@@ -29,7 +29,12 @@ export {
   type InlineSelectProps,
 } from './components/InlineSelect';
 export { InlineText, type InlineTextProps } from './components/InlineText';
-export { PersonLabel, type PersonLabelProps } from './components/PersonLabel';
+export {
+  PersonAvatar,
+  PersonLabel,
+  type PersonAvatarProps,
+  type PersonLabelProps,
+} from './components/PersonLabel';
 export { TimerProgress, type TimerProgressProps } from './components/TimerProgress';
 export { DurationInput, type DurationInputProps } from './components/DurationInput';
 export { notifySuccess, notifyUndo, notifyError } from './notify';

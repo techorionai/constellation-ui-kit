@@ -82,6 +82,13 @@ describe('timerState', () => {
     expect(timerState(base({ dueAt: NOW + 59 * MIN })).status).toBe('due_soon');
   });
 
+  // #15-R5
+  it('#15-R5 throws a RangeError for a value that is not a date', () => {
+    expect(() => timerState({ dueAt: 'not a date', now: NOW })).toThrow(RangeError);
+    expect(() => timerState({ dueAt: NOW, now: new Date('x') })).toThrow(RangeError);
+    expect(() => timerState({ dueAt: NOW, now: NOW, completedAt: 'bad' })).toThrow(RangeError);
+  });
+
   it('accepts ISO strings and Date objects', () => {
     const state = timerState({ dueAt: '2026-12-08T13:00:00Z', now: new Date(NOW) });
     expect(state.text).toBe('Due in 1 hour');
