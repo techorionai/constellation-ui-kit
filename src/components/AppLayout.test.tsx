@@ -5,7 +5,7 @@ import { renderWithProviders } from '../testing';
 import * as kit from '../index';
 import {
   AppLayout,
-  HEADER_HEIGHT,
+  APP_HEADER_HEIGHT,
   MAIN_CONTENT_ID,
   type AppLayoutProps,
   type NavItem,
@@ -163,7 +163,7 @@ describe('AppLayout header', () => {
     }
     marks.forEach((mark) => expect(header).toContainElement(mark));
     // AppShell writes the height in a style element: 48px is 3rem.
-    expect(HEADER_HEIGHT).toBe(48);
+    expect(APP_HEADER_HEIGHT).toBe(48);
     const styles = [...document.querySelectorAll('style')].map((item) => item.textContent).join('');
     expect(styles).toContain('--app-shell-header-height:calc(3rem * var(--mantine-scale))');
   });
