@@ -25,6 +25,7 @@ import { ModalsProvider } from '@mantine/modals';
 import { IconLayoutDashboard } from '@tabler/icons-react';
 import { AppSpotlight } from './AppSpotlight';
 import { AuthApp } from './AuthApp';
+import { RecordPage } from './RecordPage';
 import { TablePage } from './TablePage';
 import { VariantsPage } from './VariantsPage';
 import {
@@ -178,11 +179,14 @@ function Demo() {
                 { label: 'Tickets', path: '#tickets' },
                 { label: 'Users', path: '#users' },
                 { label: 'Table', path: '/table' },
+                { label: 'Record', path: '/record' },
               ]}
             >
               <Code data-testid="spotlight-action">action: {action}</Code>
               {path === '/table' ? (
                 <TablePage />
+              ) : path === '/record' ? (
+                <RecordPage />
               ) : path === '/variants' ? (
                 <VariantsPage />
               ) : (
