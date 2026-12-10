@@ -113,9 +113,12 @@ describe('ConstellationProvider', () => {
         pickScheme(filled.hover ?? '', scheme),
       );
     }
-    expect(value('light', '--mantine-color-dimmed')).toBe('var(--mantine-color-gray-7)');
+    expect(value('light', '--mantine-color-dimmed')).toBe('#5b6271');
     expect(value('light', '--mantine-color-error')).toBe('var(--mantine-color-red-8)');
-    expect(value('dark', '--mantine-color-dimmed')).toBe('var(--mantine-color-dark-1)');
+    // Mantine leaves out a dark value that is the same as its own default (`dark.2`).
+    expect(read('dark', '--mantine-color-dimmed')).toBeUndefined();
+    expect(read('light', '--mantine-color-anchor')).toBe('var(--mantine-color-constellation-7)');
+    expect(read('dark', '--mantine-color-anchor')).toBe('var(--mantine-color-constellation-3)');
     expect(value('dark', '--mantine-color-error')).toBe('var(--mantine-color-red-3)');
   });
 });

@@ -102,11 +102,31 @@ function pick(candidates: Candidate[], backgrounds: string[], surfaces: string[]
   return at(candidates, picked.index).css;
 }
 
-/** The page surfaces of plan decision D2 (`surface-body` and `surface-card`). */
+/** The light canvas of theme v2 (plan 009). The dark canvas is `dark.8`. */
+export const LIGHT_CANVAS = '#f3f4f7';
+
+/**
+ * The page surfaces that a text can sit on (plan 009): the canvas, the surface, and the raised
+ * surface. The contrast search must pass on all three.
+ */
 export function surfaces(theme: MantineTheme, scheme: Scheme): string[] {
   return scheme === 'light'
-    ? [theme.white, theme.white]
-    : [at(theme.colors.dark, 7), at(theme.colors.dark, 6)];
+    ? [LIGHT_CANVAS, theme.white, at(theme.colors.gray, 0)]
+    : [at(theme.colors.dark, 8), at(theme.colors.dark, 7), at(theme.colors.dark, 6)];
+}
+
+/** The colors with the dark `light` background of theme v2 (15 and 20 percent of shade 6). */
+const TINTED_DARK_COLORS = new Set(['constellation', 'red', 'green', 'orange']);
+
+/** A mix of two opaque colors. `amount` is the share of `top`. */
+export function mixColors(surface: string, top: string, amount: number): string {
+  const a = toRgba(surface);
+  const b = toRgba(top);
+  const m = (x: number, y: number) =>
+    Math.round(x + (y - x) * amount)
+      .toString(16)
+      .padStart(2, '0');
+  return `#${m(a.r, b.r)}${m(a.g, b.g)}${m(a.b, b.b)}`;
 }
 
 /** The Mantine 9 shade of the `outline` variant. */
@@ -115,11 +135,29 @@ export function outlineShade(theme: MantineTheme, scheme: Scheme): number {
   return scheme === 'light' ? primary : Math.max(primary - 4, 0);
 }
 
-/** The backgrounds of the `light` variant in Mantine 9 (normal and hover). */
-export function lightBackgrounds(tuple: MantineColorsTuple, scheme: Scheme): string[] {
-  return scheme === 'light'
-    ? [at(tuple, 1), at(tuple, 2)]
-    : [darken(at(tuple, 9), 0.5), darken(at(tuple, 9), 0.3)];
+/**
+ * The backgrounds of the `light` variant (normal and hover) of theme v2 (plan 009 decisions UD13
+ * and UD14). Gray is `gray.2` and `gray.3` in light, and `dark.5` and `dark.4` in dark. In dark,
+ * `constellation`, `red`, `green`, and `orange` are 15 and 20 percent of shade 6 on the surface.
+ * The other colors keep the Mantine 9 values.
+ */
+export function lightBackgrounds(
+  name: string,
+  tuple: MantineColorsTuple,
+  scheme: Scheme,
+  theme: MantineTheme,
+): string[] {
+  if (name === 'gray') {
+    return scheme === 'light'
+      ? [at(tuple, 2), at(tuple, 3)]
+      : [at(theme.colors.dark, 5), at(theme.colors.dark, 4)];
+  }
+  if (scheme === 'light') return [at(tuple, 1), at(tuple, 2)];
+  if (TINTED_DARK_COLORS.has(name)) {
+    const surface = at(theme.colors.dark, 7);
+    return [mixColors(surface, at(tuple, 6), 0.15), mixColors(surface, at(tuple, 6), 0.2)];
+  }
+  return [darken(at(tuple, 9), 0.5), darken(at(tuple, 9), 0.3)];
 }
 
 /**
@@ -132,7 +170,7 @@ function textEntry(name: string, tuple: MantineColorsTuple, theme: MantineTheme)
   for (const scheme of ['light', 'dark'] as const) {
     const list = scheme === 'light' ? darker(name, tuple, 8) : lighter(name, tuple, 3);
     const page = surfaces(theme, scheme);
-    result[scheme] = pick(list, [...lightBackgrounds(tuple, scheme), ...page], page);
+    result[scheme] = pick(list, [...lightBackgrounds(name, tuple, scheme, theme), ...page], page);
   }
   return result;
 }

@@ -9,7 +9,7 @@ import {
 import type { DatesProviderSettings } from '@mantine/dates';
 import { Notifications } from '@mantine/notifications';
 import { constellationTheme } from './theme';
-import { getVariantTable } from './variantTable';
+import { getVariantTable, lightBackgrounds } from './variantTable';
 
 /**
  * Dimmed text and error text must have a contrast of 4.5:1 or more in both color schemes.
@@ -19,11 +19,19 @@ import { getVariantTable } from './variantTable';
  */
 export const constellationCssVariablesResolver: CSSVariablesResolver = (theme) => {
   const light: Record<string, string> = {
-    '--mantine-color-dimmed': 'var(--mantine-color-gray-7)',
+    '--mantine-color-text': '#191c23',
+    '--mantine-color-body': '#ffffff',
+    '--mantine-color-default-border': '#e2e5eb',
+    '--mantine-color-dimmed': '#5b6271',
+    '--mantine-color-anchor': 'var(--mantine-color-constellation-7)',
     '--mantine-color-error': 'var(--mantine-color-red-8)',
   };
   const dark: Record<string, string> = {
-    '--mantine-color-dimmed': 'var(--mantine-color-dark-1)',
+    '--mantine-color-text': 'var(--mantine-color-dark-0)',
+    '--mantine-color-body': 'var(--mantine-color-dark-7)',
+    '--mantine-color-default-border': '#353a45',
+    '--mantine-color-dimmed': 'var(--mantine-color-dark-2)',
+    '--mantine-color-anchor': 'var(--mantine-color-constellation-3)',
     '--mantine-color-error': 'var(--mantine-color-red-3)',
   };
   const table = getVariantTable(theme, theme.autoContrast);
@@ -36,6 +44,20 @@ export const constellationCssVariablesResolver: CSSVariablesResolver = (theme) =
       target[`--mantine-color-${name}-outline`] = entry.outline[scheme];
       target[`--mantine-color-${name}-filled`] = entry.filled[scheme].background;
       target[`--mantine-color-${name}-filled-hover`] = entry.filled[scheme].hover;
+    }
+  }
+  // The `light` variant backgrounds of theme v2 (plan 009 decisions UD13 and UD14).
+  for (const name of ['gray', 'constellation', 'red', 'green', 'orange']) {
+    const tuple = theme.colors[name];
+    if (!tuple) continue;
+    for (const [scheme, target] of [
+      ['light', light],
+      ['dark', dark],
+    ] as const) {
+      if (scheme === 'light' && name !== 'gray') continue;
+      const [background, hover] = lightBackgrounds(name, tuple, scheme, theme);
+      target[`--mantine-color-${name}-light`] = background ?? '';
+      target[`--mantine-color-${name}-light-hover`] = hover ?? '';
     }
   }
   return { variables: {}, light, dark };

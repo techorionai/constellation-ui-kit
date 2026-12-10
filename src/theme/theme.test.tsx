@@ -21,6 +21,7 @@ import { renderWithProviders } from '../testing';
 import { mergeMantineTheme, DEFAULT_THEME } from '@mantine/core';
 import { contrastRatio, minContrast, pickText, visibleBackgrounds } from './contrast';
 import { getVariantTable } from './variantTable';
+import { dataTableDefaults } from '../dataTable';
 import { constellationCssVariablesResolver } from './ConstellationProvider';
 import { defaultCssVariablesResolver, type MantineColorScheme } from '@mantine/core';
 
@@ -61,7 +62,28 @@ describe('constellationTheme', () => {
     expect(read?.respectReducedMotion).toBe(true);
     expect(read?.cursorType).toBe('pointer');
     expect(read?.focusClassName).toBe('constellation-focus');
-    expect(read?.headings.fontWeight).toBe('700');
+    expect(read?.headings.fontWeight).toBe('600');
+    // U1: the font, the type scale, and the heading sizes of plan 009.
+    expect(read?.fontFamily.startsWith('"Inter Variable", system-ui')).toBe(true);
+    expect(read?.headings.fontFamily).toBe(read?.fontFamily);
+    expect(read?.fontSizes).toEqual({ xs: '12px', sm: '14px', md: '14px', lg: '16px', xl: '18px' });
+    expect(read?.headings.sizes.h1).toMatchObject({ fontSize: '24px', lineHeight: '32px' });
+    expect(read?.headings.sizes.h2).toMatchObject({ fontSize: '18px', lineHeight: '26px' });
+    expect(read?.headings.sizes.h3).toMatchObject({ fontSize: '15px', lineHeight: '22px' });
+    expect(read?.headings.sizes.h4).toMatchObject({ fontSize: '14px', lineHeight: '20px' });
+    // U20: h5 and h6 have the h4 values, `black`, and the tuples.
+    for (const level of ['h5', 'h6'] as const) {
+      expect(read?.headings.sizes[level]).toMatchObject({ fontSize: '14px', lineHeight: '20px' });
+    }
+    expect(read?.black).toBe('#191c23');
+    expect(read?.colors.constellation?.[7]).toBe('#8e3071');
+    expect(read?.colors.gray?.[5]).toBe('#838a99');
+    expect(read?.colors.dark?.[7]).toBe('#1e2129');
+    expect(read?.colors.dark?.[8]).toBe('#16181e');
+    // U18: the line heights.
+    expect(read?.lineHeights).toEqual({ xs: '1.4', sm: '1.45', md: '1.55', lg: '1.6', xl: '1.4' });
+    // U6: the primary shade of each scheme.
+    expect(read?.primaryShade).toEqual({ light: 7, dark: 6 });
     expect(read?.shadows).toEqual({
       xs: '0 1px 2px rgba(0, 0, 0, 0.06)',
       sm: '0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06)',
@@ -74,9 +96,20 @@ describe('constellationTheme', () => {
 
   // A-U4
   it('A-U4 has the component defaults of guideline section 3.7', () => {
-    expect(defaults('Badge')).toEqual({ variant: 'light', size: 'sm' });
+    expect(defaults('Badge')).toEqual({
+      variant: 'light',
+      size: 'sm',
+      radius: 'sm',
+      tt: 'none',
+      fw: 500,
+    });
+    // U6
+    expect(defaults('Checkbox')).toEqual({ radius: 'sm' });
+    expect(defaults('NavLink')).toEqual({ variant: 'light' });
+    expect(defaults('ThemeIcon')).toEqual({ variant: 'default', radius: 'md' });
     expect(defaults('ActionIcon')).toEqual({ variant: 'subtle' });
     expect(defaults('Card')).toEqual({ withBorder: true, padding: 'md' });
+    expect(dataTableDefaults.verticalSpacing).toBe('xs');
     expect(defaults('Paper')).toEqual({ withBorder: true, p: 'md' });
     expect(defaults('Table')).toEqual({ highlightOnHover: true, verticalSpacing: 'xs' });
     expect(defaults('Tooltip')).toEqual({ withArrow: true, openDelay: 300 });
@@ -155,7 +188,7 @@ describe('constellationVariantResolver', () => {
       color: undefined as unknown as string,
     });
     expect(noColor.color).toBe(
-      'light-dark(var(--mantine-color-constellation-9), var(--mantine-color-constellation-3))',
+      'light-dark(var(--mantine-color-constellation-8), var(--mantine-color-constellation-3))',
     );
     const shade = constellationVariantResolver({ ...input, variant: 'light', color: 'red.5' });
     expect(shade).toEqual(
@@ -218,7 +251,10 @@ function resolveResult(t: MantineTheme, result: VariantColorResolverResult, sche
 }
 
 function surfacesOf(t: MantineTheme, scheme: Scheme): string[] {
-  return scheme === 'light' ? [t.white, t.white] : [t.colors.dark[7] ?? '', t.colors.dark[6] ?? ''];
+  // The canvas, the surface, and the raised surface of plan 009.
+  return scheme === 'light'
+    ? ['#f3f4f7', t.white, '#f8f9fb']
+    : [t.colors.dark[8] ?? '', t.colors.dark[7] ?? '', t.colors.dark[6] ?? ''];
 }
 
 /** The text and the visible backgrounds (normal and hover) of a variant. */
@@ -290,8 +326,8 @@ describe('variant contrast (#9)', () => {
     const t = themes['theme autoContrast false'] as MantineTheme;
     for (const scheme of ['light', 'dark'] as const) {
       const { text, backgrounds } = variantColors(t, 'filled', 'yellow', scheme, true);
-      expect(text.toLowerCase()).toMatch(/^#000(000)?$/);
-      expect(backgrounds[0]).toBe(t.colors.yellow?.[7]);
+      expect(text.toLowerCase()).toMatch(/^#(000(000)?|191c23)$/);
+      expect(backgrounds[0]).toBe(t.colors.yellow?.[scheme === 'light' ? 7 : 6]);
       expect(minContrast(text, backgrounds)).toBeGreaterThanOrEqual(4.5);
     }
   });
@@ -363,10 +399,13 @@ describe('variant contrast (#9)', () => {
   it('#9-U6 gives cyan a darker filled background with white text', () => {
     for (const scheme of ['light', 'dark'] as const) {
       const { text, backgrounds } = variantColors(theme, 'filled', 'cyan', scheme);
-      expect(text.toLowerCase()).toMatch(/^#fff(fff)?$/);
-      expect(contrastRatio(backgrounds[0] ?? '', '#000000')).toBeLessThan(
-        contrastRatio(theme.colors.cyan?.[7] ?? '', '#000000'),
-      );
+      // In the dark scheme, shade 6 of cyan is light, so the text is dark and passes with no change.
+      if (scheme === 'light') {
+        expect(text.toLowerCase()).toMatch(/^#fff(fff)?$/);
+        expect(contrastRatio(backgrounds[0] ?? '', '#000000')).toBeLessThan(
+          contrastRatio(theme.colors.cyan?.[7] ?? '', '#000000'),
+        );
+      }
       expect(minContrast(text, backgrounds)).toBeGreaterThanOrEqual(4.5);
     }
   });

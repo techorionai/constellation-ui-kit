@@ -70,12 +70,51 @@
  * The rules change only the default state. The error, success, focus, checked, indeterminate,
  * and disabled states keep the Mantine colors.
  */
+/*
+ * Plan 009: the surface variables of theme v2 (guideline section 3.2). The canvas is the main area.
+ * The surface is the navbar, the header, cards, panels, and tables. The raised surface is for hover
+ * rows, menus, and the table header. The border control value gives 3:1 or more on the surface and
+ * the canvas. The rail and the mark are the primary color. The edge is the base edge of a raised
+ * control or card (a border, not a shadow).
+ */
 :root[data-mantine-color-scheme='light'] {
-  --constellation-border-control: var(--mantine-color-gray-6);
+  --constellation-canvas: #f3f4f7;
+  --constellation-surface: #ffffff;
+  --constellation-surface-raised: #f8f9fb;
+  --constellation-border: #e2e5eb;
+  --constellation-border-subtle: #eceef2;
+  --constellation-border-control: var(--mantine-color-gray-5);
+  --constellation-control-border-soft: var(--mantine-color-gray-3);
+  --constellation-edge: #c3c9d3;
+  --constellation-mark: var(--mantine-color-constellation-7);
+  --constellation-rail: var(--mantine-color-constellation-7);
 }
 
 :root[data-mantine-color-scheme='dark'] {
-  --constellation-border-control: var(--mantine-color-dark-2);
+  --constellation-canvas: #16181e;
+  --constellation-surface: #1e2129;
+  --constellation-surface-raised: #272b34;
+  --constellation-border: #353a45;
+  --constellation-border-subtle: #2a2e37;
+  --constellation-border-control: var(--mantine-color-dark-3);
+  --constellation-control-border-soft: var(--mantine-color-dark-4);
+  --constellation-edge: #0f1115;
+  --constellation-mark: var(--mantine-color-constellation-6);
+  --constellation-rail: var(--mantine-color-constellation-4);
+}
+
+/*
+ * The control border rule (plan 009 decision UD19). It sets the Mantine border variable of the
+ * default input variant. It does not set `border-color`, so Mantine keeps the error border, the
+ * focus border, and the `unstyled` variant.
+ */
+[data-mantine-color-scheme]
+  .mantine-Input-wrapper[data-variant='default']:not([data-error], :has(:disabled)) {
+  --input-bd: var(--constellation-border-control);
+}
+
+.mantine-Checkbox-input:where(:not([data-error])) {
+  border-color: var(--constellation-border-control);
 }
 
 /* Input, Textarea, Select, and the other inputs: set the Mantine border variable. */
@@ -112,4 +151,285 @@
  */
 input:not(:checked, :disabled, [data-disabled]) + .constellation-border-control:not([data-error]) {
   box-shadow: inset 0 0 0 calc(0.0625rem * var(--mantine-scale)) var(--constellation-border-control);
+}
+
+/* Plan 009: the page canvas and the type of the kit. */
+html,
+body {
+  background: var(--constellation-canvas);
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'cv11', 'calt';
+}
+
+/* The overline label: the section label of the navbar and the panel (guideline section 3.4). */
+.constellation-overline {
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--mantine-color-dimmed);
+}
+
+.mantine-Code-root {
+  font-size: 13px;
+  line-height: 1.55;
+  font-weight: 400;
+}
+
+/* Visually hidden text, for the suffix of a count (WCAG 2.5.3). */
+.constellation-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Surfaces: a Paper and a Card have the surface background (guideline section 3.2). */
+.constellation-surface,
+.constellation-card {
+  background-color: var(--constellation-surface);
+}
+
+:root[data-mantine-color-scheme='dark'] :is(.mantine-Popover-dropdown, .mantine-Menu-dropdown) {
+  background-color: var(--constellation-surface-raised);
+}
+
+/* ID4: the base edge. It is a border, not a shadow (guideline section 3.5). */
+.constellation-card {
+  border-bottom-color: var(--constellation-edge);
+}
+
+.mantine-Button-root,
+.mantine-ActionIcon-root,
+.mantine-Pagination-control {
+  letter-spacing: -0.003em;
+}
+
+.mantine-Button-root {
+  font-weight: 600;
+}
+
+.mantine-Button-root:active,
+.mantine-ActionIcon-root:active,
+.mantine-Pagination-control:active {
+  transform: none;
+}
+
+/* Mantine renders no `data-variant` for the filled variant of a Button. */
+.mantine-Button-root:is([data-variant='filled'], :not([data-variant])) {
+  --constellation-fill: var(--button-bg, var(--mantine-primary-color-filled));
+  border: 1px solid color-mix(in srgb, var(--constellation-fill) 80%, #000000);
+  border-bottom-color: color-mix(in srgb, var(--constellation-fill) 55%, #000000);
+}
+
+.mantine-Button-root:is([data-variant='filled'], :not([data-variant])):active {
+  border-bottom-color: color-mix(in srgb, var(--constellation-fill) 80%, #000000);
+  background: var(--button-hover, var(--mantine-primary-color-filled-hover));
+}
+
+.mantine-ActionIcon-root[data-variant='filled'] {
+  border: 1px solid color-mix(in srgb, var(--ai-bg) 82%, #000000);
+  border-bottom-color: color-mix(in srgb, var(--ai-bg) 58%, #000000);
+}
+
+.mantine-Button-root[data-variant='default'],
+.mantine-ActionIcon-root[data-variant='default'] {
+  background: var(--constellation-surface);
+  border: 1px solid var(--constellation-control-border-soft);
+  border-bottom-color: var(--constellation-edge);
+  color: var(--mantine-color-text);
+}
+
+.mantine-Button-root[data-variant='default']:hover,
+.mantine-ActionIcon-root[data-variant='default']:hover {
+  background: var(--constellation-surface-raised);
+}
+
+:root[data-mantine-color-scheme='dark']
+  :is(
+    .mantine-Button-root[data-variant='default'],
+    .mantine-ActionIcon-root[data-variant='default']
+  ) {
+  background: var(--constellation-surface-raised);
+}
+
+:root[data-mantine-color-scheme='dark']
+  :is(
+    .mantine-Button-root[data-variant='default'],
+    .mantine-ActionIcon-root[data-variant='default']
+  ):hover {
+  background: var(--constellation-border);
+}
+
+/* ID4: the recessed field. The focus ring and the focus border do not change. */
+:root[data-mantine-color-scheme='light'] .mantine-Input-input:not([data-variant='unstyled']) {
+  background-color: var(--constellation-surface-raised);
+}
+
+:root[data-mantine-color-scheme='dark'] .mantine-Input-input:not([data-variant='unstyled']) {
+  background-color: var(--constellation-canvas);
+}
+
+:root .mantine-Input-input:not([data-variant='unstyled']):focus {
+  background-color: var(--constellation-surface);
+}
+
+/* ID4: the tag shape of a Badge, with a tinted 1 px edge. */
+.mantine-Badge-root {
+  min-width: max-content;
+}
+
+.mantine-Badge-root:is([data-variant='light'], :not([data-variant])) {
+  border: 1px solid color-mix(in srgb, var(--badge-color) 26%, transparent);
+}
+
+.mantine-Badge-root[data-variant='filled'] {
+  border: 1px solid color-mix(in srgb, var(--badge-bg) 70%, #000000);
+}
+
+.mantine-Badge-root[data-variant='dot'] {
+  border-color: var(--constellation-control-border-soft);
+  background: var(--constellation-surface);
+  color: var(--mantine-color-text);
+}
+
+/* ID4: the table header is raised. Dividers use the border variables. */
+.mantine-Table-th {
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 500;
+  color: var(--mantine-color-dimmed);
+  background-color: var(--constellation-surface-raised);
+  white-space: nowrap;
+}
+
+.mantine-Table-thead .mantine-Table-tr {
+  border-bottom: 1px solid var(--constellation-border);
+}
+
+.mantine-Table-tbody .mantine-Table-tr {
+  --table-border-color: var(--constellation-border-subtle);
+  --table-hover-color: var(--constellation-surface-raised);
+}
+
+/* ID4: pagination and tabs. */
+.mantine-Pagination-control {
+  border-color: var(--constellation-control-border-soft);
+  border-bottom-color: var(--constellation-edge);
+  background: var(--constellation-surface);
+}
+
+.mantine-Pagination-control[data-active] {
+  background: var(--mantine-color-constellation-light);
+  color: var(--mantine-color-constellation-light-color);
+  border-color: color-mix(in srgb, var(--mantine-color-constellation-light-color) 45%, transparent);
+  font-weight: 600;
+}
+
+.mantine-Tabs-tab[data-active] {
+  font-weight: 600;
+}
+
+.mantine-Alert-root[data-variant='light'] {
+  border: 1px solid color-mix(in srgb, var(--alert-color) 30%, transparent);
+}
+
+/* ID4: the empty state tile. */
+.mantine-EmptyState-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(3rem * var(--mantine-scale));
+  height: calc(3rem * var(--mantine-scale));
+  font-size: calc(1.25rem * var(--mantine-scale));
+  border-radius: var(--mantine-radius-md);
+  background: var(--constellation-surface-raised);
+  border: 1px solid var(--constellation-control-border-soft);
+  border-bottom-color: var(--constellation-edge);
+  color: var(--mantine-color-dimmed);
+}
+
+/* L7: the skeleton pulse goes from 0.7 to 1. */
+.mantine-Skeleton-root[data-animate]::after {
+  animation-name: constellation-skeleton;
+}
+
+@keyframes constellation-skeleton {
+  0%,
+  100% {
+    opacity: 0.7;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+/* ID3: the rail. A 3 px bar in the primary color marks the current item. */
+.constellation-rail {
+  background-color: var(--constellation-surface-raised);
+  box-shadow: inset 3px 0 0 var(--constellation-rail);
+}
+
+tr.constellation-rail {
+  box-shadow: none;
+}
+
+tr.constellation-rail > :first-child {
+  box-shadow: inset 3px 0 0 var(--constellation-rail);
+}
+
+/* Navbar links (plan 009 "App shell"). */
+.mantine-NavLink-root {
+  position: relative;
+  padding: 7px 8px;
+  border-radius: var(--mantine-radius-md);
+}
+
+.mantine-NavLink-label {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+}
+
+.mantine-NavLink-root:not([data-active]) {
+  color: var(--mantine-color-text);
+}
+
+.mantine-NavLink-root:not([data-active]) .mantine-NavLink-section[data-position='left'] {
+  color: var(--mantine-color-dimmed);
+}
+
+.mantine-NavLink-root[data-active] .mantine-NavLink-section[data-position='left'] {
+  color: var(--mantine-color-constellation-light-color);
+}
+
+.mantine-NavLink-root[data-active] .mantine-NavLink-label {
+  font-weight: 600;
+}
+
+/* ID3: the rail is at the left edge of the navbar. The navbar has an inner padding of 8 px. */
+.mantine-NavLink-root[data-active]::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  left: calc(-1 * var(--constellation-navbar-padding, 8px));
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--constellation-rail);
+}
+
+/* A gray count in the active link has the colors of the `light` primary variant (plan 009 P2). */
+.mantine-NavLink-root[data-active] .constellation-nav-count[data-count-color='gray'] {
+  --badge-bg: var(--mantine-color-constellation-light) !important;
+  --badge-color: var(--mantine-color-constellation-light-color) !important;
+}
+
+.constellation-nav-count {
+  font-variant-numeric: tabular-nums;
 }
