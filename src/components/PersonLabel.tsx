@@ -7,7 +7,7 @@ import {
   IconUser,
   type Icon,
 } from '@tabler/icons-react';
-import { ICON_SM, ICON_STROKE_SM } from '../icons';
+import { ICON_SM, ICON_STROKE } from '../icons';
 import type { ActorType } from './ActorBadge';
 
 export interface PersonLabelProps {
@@ -52,7 +52,7 @@ export function PersonAvatar({ name, type = 'user', size = 'md' }: PersonAvatarP
       variant="light"
       aria-hidden="true"
     >
-      {initials || <TypeIcon size={ICON_SM} stroke={ICON_STROKE_SM} aria-hidden="true" />}
+      {initials || <TypeIcon size={ICON_SM} stroke={ICON_STROKE} aria-hidden="true" />}
     </Avatar>
   );
 }

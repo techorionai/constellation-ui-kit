@@ -2,7 +2,7 @@ import { ActionIcon, Button, Kbd } from '@mantine/core';
 import { useOs } from '@mantine/hooks';
 import { spotlight } from '@mantine/spotlight';
 import { IconSearch } from '@tabler/icons-react';
-import { ICON_MD, ICON_SM, ICON_STROKE_SM } from '../icons';
+import { ICON_MD, ICON_SM, ICON_STROKE } from '../icons';
 import { useSmallScreen } from './useSmallScreen';
 
 /**
@@ -20,21 +20,25 @@ export function SpotlightButton() {
     return (
       <ActionIcon
         variant="default"
-        size="lg"
+        size={36}
         aria-label="Search"
         aria-keyshortcuts={keyShortcut}
         onClick={open}
       >
-        <IconSearch size={ICON_MD} stroke={ICON_STROKE_SM} aria-hidden="true" />
+        <IconSearch size={ICON_MD} stroke={ICON_STROKE} aria-hidden="true" />
       </ActionIcon>
     );
   }
   return (
     <Button
       variant="default"
-      leftSection={<IconSearch size={ICON_SM} stroke={ICON_STROKE_SM} aria-hidden="true" />}
+      w={240}
+      justify="space-between"
+      c="dimmed"
+      styles={{ label: { flex: 1, textAlign: 'start' } }}
+      leftSection={<IconSearch size={ICON_SM} stroke={ICON_STROKE} aria-hidden="true" />}
       rightSection={
-        <Kbd size="xs" aria-hidden="true">
+        <Kbd size="sm" aria-hidden="true">
           {isMac ? '⌘ K' : 'Ctrl K'}
         </Kbd>
       }

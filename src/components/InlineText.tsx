@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { ActionIcon, Button, Group, Text, Textarea, TextInput } from '@mantine/core';
 import { IconPencil } from '@tabler/icons-react';
-import { ICON_SM, ICON_STROKE_SM } from '../icons';
+import { ICON_SM, ICON_STROKE } from '../icons';
 import { lowerFirst, SAVE_FAILED_TEXT } from './fieldText';
 import classes from './components.module.css';
 
@@ -117,7 +117,7 @@ export function InlineText({
                 setEditing(true);
               }}
             >
-              <IconPencil size={ICON_SM} stroke={ICON_STROKE_SM} aria-hidden="true" />
+              <IconPencil size={ICON_SM} stroke={ICON_STROKE} aria-hidden="true" />
             </ActionIcon>
           ) : null}
         </div>

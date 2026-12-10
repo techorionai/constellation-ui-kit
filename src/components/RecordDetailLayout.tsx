@@ -16,6 +16,11 @@ interface RecordDetailLayoutBase {
   side: ReactNode;
   /** The accessible name of the side panel, for example "Record details". */
   sideLabel: string;
+  /**
+   * A summary node for the `tabs` mode below `md`, for example a triage card. It shows above the
+   * tab list. From `md` up, it does not show.
+   */
+  mobileSummary?: ReactNode;
 }
 
 export type RecordDetailLayoutProps = RecordDetailLayoutBase &
@@ -47,6 +52,7 @@ export function RecordDetailLayout(props: RecordDetailLayoutProps) {
     return (
       <>
         {header}
+        {props.mobileSummary}
         <Tabs defaultValue="main" keepMounted>
           <Tabs.List mb="md">
             <Tabs.Tab value="main">{props.mainLabel}</Tabs.Tab>

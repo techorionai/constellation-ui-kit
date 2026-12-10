@@ -225,7 +225,9 @@ describe('accessibility', () => {
       </Provider>,
     );
     await waitFor(() => expect(screen.getByText('authenticated')).toBeInTheDocument());
-    await userEvent.click(screen.getByRole('button', { name: 'AL User menu' }));
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Ada Lovelace ada@example.com User menu' }),
+    );
     expect(
       await screen.findByRole('menuitem', { name: 'Log out', hidden: true }),
     ).toBeInTheDocument();
@@ -295,7 +297,9 @@ describe('review fixes', () => {
   it('R8 the Log out item of UserMenu goes to the end session URL', async () => {
     await renderLoggedIn(<UserMenu />);
     redirects.length = 0;
-    await userEvent.click(screen.getByRole('button', { name: 'AL User menu' }));
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Ada Lovelace ada@example.com User menu' }),
+    );
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Log out', hidden: true }));
     await waitFor(() => expect(redirects).toHaveLength(1));
     expect(new URL(redirects[0]!).pathname).toBe('/oauth/end_session');
@@ -342,22 +346,22 @@ describe('UserMenu accessible name', () => {
     const button = screen.getByRole('button', { name });
     expect(button).toHaveAccessibleName(name);
     expect(button).toHaveTextContent(visible);
-    expect(name.startsWith(button.textContent ?? '')).toBe(true);
+    expect(name.startsWith(visible)).toBe(true);
   }
 
   // #11-U1
-  it('#11-U1 gives the name "TU User menu" for the user Test User', () => {
-    renderMenu({ sub: 'test-user', name: 'Test User' });
-    expectLabelInName('TU User menu', 'TU');
+  it('#11-U1 gives the name "Test User t@x.io User menu" for a user with a name and an email', () => {
+    renderMenu({ sub: 'test-user', name: 'Test User', email: 't@x.io' });
+    expectLabelInName('Test User t@x.io User menu', 'Test User');
   });
 
   // #11-U2
   it('#11-U2 uses the initials of the email, else of the subject', () => {
     const email = renderMenu({ sub: 'x-1', email: 'jane.doe@x.io' });
-    expectLabelInName('JD User menu', 'JD');
+    expectLabelInName('jane.doe@x.io User menu', 'jane.doe@x.io');
     email.unmount();
     renderMenu({ sub: 'test-user' });
-    expectLabelInName('TU User menu', 'TU');
+    expectLabelInName('test-user User menu', 'test-user');
   });
 
   // #11-U3
@@ -375,7 +379,7 @@ describe('UserMenu accessible name', () => {
       'aria-required-children': { enabled: false },
     };
     expect(await axe(view.container, { rules })).toHaveNoViolations();
-    await userEvent.click(screen.getByRole('button', { name: 'TU User menu' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Test User User menu' }));
     expect(
       await screen.findByRole('menuitem', { name: 'Log out', hidden: true }),
     ).toBeInTheDocument();

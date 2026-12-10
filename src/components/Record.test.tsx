@@ -100,9 +100,9 @@ describe('RecordDetailLayout', () => {
         <RecordDetailLayout {...parts} />
       </AppLayout>,
     );
-    expect(APP_HEADER_HEIGHT).toBe(48);
+    expect(APP_HEADER_HEIGHT).toBe(52);
     const root = container.querySelector('.mantine-AppShell-root') as HTMLElement;
-    expect(root.style.getPropertyValue('--constellation-header-height')).toBe('48px');
+    expect(root.style.getPropertyValue('--constellation-header-height')).toBe('52px');
     // The sticky rule is in the CSS module. It has the `0px` fallback.
     const css = readCss();
     expect(css).toContain('var(--constellation-header-height, 0px)');

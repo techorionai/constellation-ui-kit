@@ -1,6 +1,6 @@
 import { ActionIcon, useComputedColorScheme, useMantineColorScheme } from '@mantine/core';
 import { IconMoon, IconSun } from '@tabler/icons-react';
-import { ICON_MD, ICON_STROKE_SM } from '../icons';
+import { ICON_MD, ICON_STROKE } from '../icons';
 
 /**
  * Button that changes the color scheme between light and dark.
@@ -15,11 +15,11 @@ export function ColorSchemeToggle() {
   return (
     <ActionIcon
       variant="default"
-      size="lg"
+      size={36}
       aria-label={`Switch to ${next} color scheme`}
       onClick={() => setColorScheme(next)}
     >
-      <Icon size={ICON_MD} stroke={ICON_STROKE_SM} aria-hidden="true" />
+      <Icon size={ICON_MD} stroke={ICON_STROKE} aria-hidden="true" />
     </ActionIcon>
   );
 }

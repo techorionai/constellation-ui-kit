@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react';
 import { Badge, Combobox, Loader, Select, Text, useCombobox, VisuallyHidden } from '@mantine/core';
 import { IconChevronDown } from '@tabler/icons-react';
-import { ICON_SM, ICON_STROKE_SM } from '../icons';
+import { ICON_STROKE, ICON_XS } from '../icons';
 import { FOCUS_CLASS } from '../theme/theme';
 import { lowerFirst } from './fieldText';
 import classes from './components.module.css';
@@ -75,7 +75,7 @@ export function InlineSelect({
             pending ? (
               <Loader size={12} color="currentColor" />
             ) : (
-              <IconChevronDown size={ICON_SM} stroke={ICON_STROKE_SM} aria-hidden="true" />
+              <IconChevronDown size={ICON_XS} stroke={ICON_STROKE} aria-hidden="true" />
             )
           ) : undefined
         }

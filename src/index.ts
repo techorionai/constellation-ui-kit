@@ -6,13 +6,23 @@ export {
   constellationDatesSettings,
   type ConstellationProviderProps,
 } from './theme/ConstellationProvider';
-export { ICON_SM, ICON_MD, ICON_LG, ICON_XL, ICON_STROKE_SM, ICON_STROKE_LG } from './icons';
+export {
+  ICON_XS,
+  ICON_SM,
+  ICON_MD,
+  ICON_LG,
+  ICON_XL,
+  ICON_STROKE,
+  ICON_STROKE_SM,
+  ICON_STROKE_LG,
+} from './icons';
 export {
   AppLayout,
   APP_HEADER_HEIGHT,
   MAIN_CONTENT_ID,
   type AppLayoutProps,
   type NavItem,
+  type NavLinkExtras,
 } from './components/AppLayout';
 export { SpotlightButton } from './components/SpotlightButton';
 export {
@@ -22,6 +32,18 @@ export {
   type ActorType,
 } from './components/ActorBadge';
 export { PageHeader, type PageHeaderProps } from './components/PageHeader';
+export {
+  PriorityLabel,
+  type PriorityLabelProps,
+  type PriorityLevel,
+} from './components/PriorityLabel';
+export { StatusDot, type StatusDotProps } from './components/StatusDot';
+export {
+  PropertyList,
+  type PropertyListProps,
+  type PropertyListItem,
+} from './components/PropertyList';
+export { ConstellationMark, type ConstellationMarkProps } from './components/ConstellationMark';
 export { RecordDetailLayout, type RecordDetailLayoutProps } from './components/RecordDetailLayout';
 export {
   InlineSelect,

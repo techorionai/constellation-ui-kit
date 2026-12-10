@@ -23,7 +23,7 @@ describe('ActorBadge', () => {
     const icon = badge.querySelector('svg')!;
     expect(icon).toHaveClass(iconClass);
     expect(icon).toHaveAttribute('width', '16');
-    expect(icon).toHaveAttribute('stroke-width', '1.75');
+    expect(icon).toHaveAttribute('stroke-width', '1.5');
   });
 
   // B-U9

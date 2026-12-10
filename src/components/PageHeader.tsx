@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Group, Stack, Text, Title } from '@mantine/core';
+import classes from './components.module.css';
 
 export interface PageHeaderProps {
   title: string;
@@ -28,7 +29,7 @@ export function PageHeader({ title, description, actions, breadcrumbs, badges }:
   return (
     <Stack gap={4} mb="lg">
       {breadcrumbs ? <nav aria-label="Breadcrumb">{breadcrumbs}</nav> : null}
-      <Group justify="space-between" align="flex-start" wrap="wrap">
+      <Group justify="space-between" align="flex-start" wrap="wrap" className={classes.titleRow}>
         <Stack gap={4}>
           {badges ? (
             <Group gap="sm" wrap="wrap" align="center">
