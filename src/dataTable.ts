@@ -5,6 +5,7 @@
  */
 export const dataTableDefaults = {
   withTableBorder: true,
+  borderRadius: 'md',
   highlightOnHover: true,
   verticalSpacing: 'xs',
   minHeight: 150,

@@ -25,10 +25,16 @@ Give a stable object to the `theme` prop: a module constant, or a value of `useM
 
 The provider sets these CSS variables. Then the text has a contrast of 4.5:1 or more in the two color schemes.
 
-| Variable                 | Light                         | Dark                          |
-| ------------------------ | ----------------------------- | ----------------------------- |
-| `--mantine-color-dimmed` | `var(--mantine-color-gray-7)` | `var(--mantine-color-dark-1)` |
-| `--mantine-color-error`  | `var(--mantine-color-red-8)`  | `var(--mantine-color-red-3)`  |
+| Variable                         | Light                                  | Dark                                   |
+| -------------------------------- | -------------------------------------- | -------------------------------------- |
+| `--mantine-color-text`           | `#191c23`                              | `var(--mantine-color-dark-0)`          |
+| `--mantine-color-body`           | `#ffffff` (the surface)                | `var(--mantine-color-dark-7)`          |
+| `--mantine-color-default-border` | `#e2e5eb`                              | `#353a45`                              |
+| `--mantine-color-dimmed`         | `#5b6271`                              | `var(--mantine-color-dark-2)`          |
+| `--mantine-color-anchor`         | `var(--mantine-color-constellation-7)` | `var(--mantine-color-constellation-3)` |
+| `--mantine-color-error`          | `var(--mantine-color-red-8)`           | `var(--mantine-color-red-3)`           |
+
+The provider also sets the backgrounds of the `light` variant: `--mantine-color-gray-light` and `-light-hover` are `gray.2` and `gray.3` in the light scheme and `dark.5` and `dark.4` in the dark scheme. In the dark scheme, the `light` and `light-hover` backgrounds of `constellation`, `red`, `green`, and `orange` are 15 and 20 percent of shade 6 on the surface. Then a badge or an alert is not the strongest area of a dark page.
 
 The error color is the `danger-text` token. Mantine uses it for the error text and the error border of inputs.
 
@@ -79,20 +85,27 @@ import {
 
 The theme follows section 3 of the UI guidelines of the platform.
 
-| Value                    | Setting                                                                           |
-| ------------------------ | --------------------------------------------------------------------------------- |
-| `primaryColor`           | `constellation`, shade 7                                                          |
-| `colors`                 | `constellation`, and custom `red`, `green`, and `orange` tuples                   |
-| `autoContrast`           | `true`, with `luminanceThreshold` 0.3                                             |
-| `variantColorResolver`   | `constellationVariantResolver`. See "Variant colors".                             |
-| `defaultRadius`          | `md`                                                                              |
-| `focusRing`              | `auto`                                                                            |
-| `focusClassName`         | `constellation-focus`. See "Focus".                                               |
-| `respectReducedMotion`   | `true`                                                                            |
-| `cursorType`             | `pointer`                                                                         |
-| `fontFamily`, `headings` | The system font stack. Headings have the font weight 700.                         |
-| `shadows`                | `xs` to `xl`. Only floating layers use shadows. Static surfaces use `withBorder`. |
-| `components`             | `constellationComponentDefaults`. See "Component defaults".                       |
+| Value                  | Setting                                                                                          |
+| ---------------------- | ------------------------------------------------------------------------------------------------ |
+| `primaryColor`         | `constellation` (mulberry, `#8e3071` at shade 7)                                                 |
+| `primaryShade`         | `{ light: 7, dark: 6 }`                                                                          |
+| `colors`               | `constellation`, `gray`, `dark`, and custom `red`, `green`, and `orange` tuples                  |
+| `black`                | `#191c23`                                                                                        |
+| `autoContrast`         | `true`, with `luminanceThreshold` 0.3                                                            |
+| `variantColorResolver` | `constellationVariantResolver`. See "Variant colors".                                            |
+| `defaultRadius`        | `md`                                                                                             |
+| `focusRing`            | `auto`                                                                                           |
+| `focusClassName`       | `constellation-focus`. See "Focus".                                                              |
+| `respectReducedMotion` | `true`                                                                                           |
+| `cursorType`           | `pointer`                                                                                        |
+| `fontFamily`           | `"Inter Variable"` and then the system font stack. See "Fonts and icons".                        |
+| `fontSizes`            | `xs` 12px, `sm` 14px, `md` 14px, `lg` 16px, `xl` 18px.                                           |
+| `lineHeights`          | `xs` 1.4, `sm` 1.45, `md` 1.55, `lg` 1.6, `xl` 1.4.                                              |
+| `headings`             | Weight 600. `h1` 24/32, `h2` 18/26, `h3` 15/22, `h4` to `h6` 14/20 (size and line height in px). |
+| `shadows`              | `xs` to `xl`. Only floating layers use shadows. Static surfaces use `withBorder`.                |
+| `components`           | `constellationComponentDefaults`. See "Component defaults".                                      |
+
+The `constellation`, `gray`, and `dark` tuples are new in `v0.7.0`. The `constellation` tuple is mulberry (CIELAB hue 340). White text on shade 7 has 7.47:1, on shade 8 (hover) 9.68:1, and on shade 6 (the dark filled shade) 5.75:1. `gray` is a cool-tinted gray. In `dark`, shade 7 is the surface and shade 8 is the canvas. The `overline` class `constellation-overline` is a label of 11px, weight 600, capital letters, with the dimmed color. `Code` is 13px.
 
 In the `red`, `green`, and `orange` tuples, shades 0 to 4 are the Mantine values. Shades 5 to 9 are darker, so that white text on shade 7 has a contrast of 4.5:1 or more. Use `orange` for warnings. Do not use `yellow` for text or for a filled background.
 
@@ -101,7 +114,7 @@ In the `red`, `green`, and `orange` tuples, shades 0 to 4 are the Mantine values
 `constellationVariantResolver` calculates the text color of each variant from the WCAG 2.2 contrast ratio (success criterion 1.4.3). Each variant text has a contrast of 4.5:1 or more on its background and on its hover background. This applies in the light scheme and in the dark scheme. A fixed shade cannot pass for all colors, so the resolver calculates a value for each color of `theme.colors`.
 
 - Variants: `filled`, `light`, `subtle`, `outline`, `transparent`, and `white`. The `gradient` and `default` variants are the Mantine result.
-- Backgrounds: the backgrounds are the Mantine values. A `subtle`, `transparent`, or `outline` text must also pass on the page surfaces: `#ffffff` in the light scheme, and `#242424` and `#2e2e2e` in the dark scheme. The resolver blends a background with alpha (for example the `outline` hover) over each surface first.
+- Backgrounds: the backgrounds are the Mantine values. A `light`, `subtle`, `transparent`, or `outline` text must also pass on the three page surfaces of each scheme (the canvas, the surface, and the raised surface). See "Surfaces". The resolver blends a background with alpha (for example the `outline` hover) over each surface first.
 - `light`, `subtle`, and `transparent`: one text value. In the light scheme, the resolver tries shade 8, shade 9, and then `darken(shade 9, n * 0.05)` with n = 1 to 20. In the dark scheme, it tries shade 3, 2, 1, 0, and then `lighten(shade 0, n * 0.05)` with n = 1 to 20. It uses the first value that passes.
 - `outline`: the text and the border use the same search. The search starts at the Mantine outline shade (shade 7 in the light scheme and shade 3 in the dark scheme).
 - `white`: the background is `#ffffff` in the two schemes. The text uses the light scheme search, from shade 7.
@@ -116,12 +129,31 @@ The text of the `light`, `subtle`, and `transparent` variants for the semantic c
 
 | Color           | Light scheme       | Dark scheme       |
 | --------------- | ------------------ | ----------------- |
-| `constellation` | `constellation.9`  | `constellation.3` |
+| `constellation` | `constellation.8`  | `constellation.3` |
 | `green`         | `green.8`          | `green.3`         |
 | `orange`        | `orange.8`         | `orange.3`        |
 | `red`           | `red.9`            | `red.3`           |
 | `gray`          | `gray.8`           | `gray.3`          |
 | `violet`        | `rgb(90, 58, 186)` | `violet.2`        |
+
+### Surfaces
+
+`styles.css` sets these CSS variables for the light and the dark scheme. The canvas is the main area of the app shell. The surface is the navbar, the header, the cards, the panels, and the tables. Use the variables for your own surfaces. Do not copy a hex value.
+
+| Variable                              | Light             | Dark              | Use                                                                   |
+| ------------------------------------- | ----------------- | ----------------- | --------------------------------------------------------------------- |
+| `--constellation-canvas`              | `#f3f4f7`         | `#16181e`         | Main area                                                             |
+| `--constellation-surface`             | `#ffffff`         | `#1e2129`         | Navbar, header, cards, panels, tables                                 |
+| `--constellation-surface-raised`      | `#f8f9fb`         | `#272b34`         | Hover rows, menus, the table header, recessed inputs (light)          |
+| `--constellation-border`              | `#e2e5eb`         | `#353a45`         | Region and card borders, and dividers on the raised surface           |
+| `--constellation-border-subtle`       | `#eceef2`         | `#2a2e37`         | Row dividers on the surface                                           |
+| `--constellation-border-control`      | `gray.5`          | `dark.3`          | Input and control borders. 3:1 or more on the surface and the canvas. |
+| `--constellation-control-border-soft` | `gray.3`          | `dark.4`          | The border of a `default` Button, an `ActionIcon`, a pager item       |
+| `--constellation-edge`                | `#c3c9d3`         | `#0f1115`         | The base edge: the darker bottom border of a raised control or card   |
+| `--constellation-mark`                | `constellation.7` | `constellation.6` | The tile of `ConstellationMark`                                       |
+| `--constellation-rail`                | `constellation.7` | `constellation.4` | The rail: a 3px bar that marks the current item                       |
+
+The base edge is a border, not a shadow. Static surfaces have no shadow. The kit sets the main controls with its own styles: a `Button` has the weight 600 and the base edge. An `Input` is recessed, a `Badge` has the tag shape (radius `sm`) with a tinted edge, the table header is raised, and the active page of a `Pagination` has the `light` primary colors. These styles are in `styles.css`. Do not set them in an app. A row or a card that is open in an edit drawer gets the class `constellation-rail`. It has the raised surface and the rail.
 
 ### Focus
 
@@ -131,29 +163,32 @@ The kit `styles.css` defines the class `constellation-focus`. Keyboard focus sho
 
 `constellationComponentDefaults` sets these defaults. Do not repeat these props on each component.
 
-| Component                               | Default props                                                                                                                                              |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Badge`                                 | `variant: 'light'`, `size: 'sm'`                                                                                                                           |
-| `ActionIcon`                            | `variant: 'subtle'`                                                                                                                                        |
-| `Card`                                  | `withBorder: true`, `padding: 'md'`                                                                                                                        |
-| `Paper`                                 | `withBorder: true`, `p: 'md'`                                                                                                                              |
-| `Table`                                 | `highlightOnHover: true`, `verticalSpacing: 'xs'`                                                                                                          |
-| `Tooltip`                               | `withArrow: true`, `openDelay: 300`                                                                                                                        |
-| `Modal`                                 | `centered: true`, `overlayProps: { backgroundOpacity: 0.55 }`                                                                                              |
-| `Drawer`                                | `position: 'right'`, `size: 'lg'`                                                                                                                          |
-| `Menu`                                  | `withinPortal: true`, `shadow: 'md'`                                                                                                                       |
-| `Select`, `MultiSelect`, `Autocomplete` | `comboboxProps: { shadow: 'md' }`                                                                                                                          |
-| `Notification`                          | `withBorder: true`, `closeButtonProps: { 'aria-label': 'Close notification' }`, and the class `constellation-notification-description` on the description. |
-| `Loader`                                | `type: 'oval'`                                                                                                                                             |
-| `EmptyState`                            | `size: 'md'`, `align: 'center'`                                                                                                                            |
-| `Input`, `Checkbox`, `Radio`, `Switch`  | The class `constellation-border-control`. See "Control borders".                                                                                           |
+| Component                               | Default props                                                                                                                                                                              |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Badge`                                 | `variant: 'light'`, `size: 'sm'`, `radius: 'sm'`, `tt: 'none'`, `fw: 500`. Size `sm` is 20px high with 12px text. Size `lg` is 28px high with 14px text. Use `lg` only in the page header. |
+| `NavLink`                               | `variant: 'light'`                                                                                                                                                                         |
+| `Checkbox`                              | `radius: 'sm'`, and the class `constellation-border-control`                                                                                                                               |
+| `ThemeIcon`                             | `variant: 'default'`, `radius: 'md'`                                                                                                                                                       |
+| `ActionIcon`                            | `variant: 'subtle'`                                                                                                                                                                        |
+| `Card`                                  | `withBorder: true`, `padding: 'md'`                                                                                                                                                        |
+| `Paper`                                 | `withBorder: true`, `p: 'md'`                                                                                                                                                              |
+| `Table`                                 | `highlightOnHover: true`, `verticalSpacing: 'xs'`                                                                                                                                          |
+| `Tooltip`                               | `withArrow: true`, `openDelay: 300`                                                                                                                                                        |
+| `Modal`                                 | `centered: true`, `overlayProps: { backgroundOpacity: 0.55 }`                                                                                                                              |
+| `Drawer`                                | `position: 'right'`, `size: 'lg'`                                                                                                                                                          |
+| `Menu`                                  | `withinPortal: true`, `shadow: 'md'`                                                                                                                                                       |
+| `Select`, `MultiSelect`, `Autocomplete` | `comboboxProps: { shadow: 'md' }`                                                                                                                                                          |
+| `Notification`                          | `withBorder: true`, `closeButtonProps: { 'aria-label': 'Close notification' }`, and the class `constellation-notification-description` on the description.                                 |
+| `Loader`                                | `type: 'oval'`                                                                                                                                                                             |
+| `EmptyState`                            | `size: 'md'`, `align: 'center'`                                                                                                                                                            |
+| `Input`, `Radio`, `Switch`              | The class `constellation-border-control`. See "Control borders".                                                                                                                           |
 
 ### Control borders
 
-The Mantine border of an input has a contrast of 1.5:1 on white. A control border must have 3:1 (WCAG 1.4.11). The kit gives the class `constellation-border-control` to the `input` part of `Input`, the `input` part of `Checkbox`, the `radio` part of `Radio`, and the `track` part of `Switch`. The color is `gray.6` in the light scheme and `dark.2` in the dark scheme.
+The Mantine border of an input has a contrast of 1.5:1 on white. A control border must have 3:1 (WCAG 1.4.11). The kit gives the class `constellation-border-control` to the `input` part of `Input`, the `input` part of `Checkbox`, the `radio` part of `Radio`, and the `track` part of `Switch`. The color is `gray.5` in the light scheme and `dark.3` in the dark scheme (3:1 or more on the surface and the canvas). The variable is `--constellation-border-control`.
 
 - The border rule changes only the default state. The error, success, focus, checked, indeterminate, and disabled states keep the Mantine border colors. The focus state of a text or select input also shows the focus outline (see "Focus").
-- For an input, the rule sets the Mantine variable `--input-bd`.
+- For an input, the rule sets the Mantine variable `--input-bd` of the default variant. It does not set `border-color`, so Mantine keeps the error border, the focus border, and the `unstyled` variant.
 - The Mantine `Switch` track has no border. The rule draws the edge of an unchecked track with an inset shadow. The size of the track does not change.
 
 ## Color scheme script
@@ -174,7 +209,14 @@ The kit does not use the inline `ColorSchemeScript` of Mantine. An inline script
 
 ## Fonts and icons
 
-The theme uses the system font stack. The kit loads no web font and calls no CDN. This follows the rule that the platform sends traffic only to services that the admin configures.
+The theme uses Inter (the variable font, self-hosted). The kit has the font as the dependency `@fontsource-variable/inter`. The kit JavaScript does not import the font, so Vitest in an app loads the kit from `node_modules` with no configuration change. The kit has a separate CSS file for the font. Import it in your entry file, before `styles.css`:
+
+```ts
+import '@techorionai/constellation-ui-kit/font.css';
+import '@techorionai/constellation-ui-kit/styles.css';
+```
+
+`font.css` is one line: `@import '@fontsource-variable/inter';`. The kit build does not process it, so the font is not a `data:` URL. The Vite build of your app resolves the import and writes the font files on your own origin. Thus the Content Security Policy stays `default-src 'self'` with no `font-src`. If an app does not import `font.css`, the system font stack shows. The kit calls no CDN. This follows the rule that the platform sends traffic only to services that the admin configures.
 
 The kit uses Tabler icons from `@tabler/icons-react`. The icons are a peer dependency, so the application bundle has one copy. Components take icons as `ReactNode` props. See "Icons" in [components.md](components.md) for the size constants.
 

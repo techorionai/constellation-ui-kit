@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import dts from 'vite-plugin-dts';
 
@@ -17,9 +18,27 @@ const external = [
   /^node:/,
 ];
 
+/**
+ * Copies `src/theme/font.css` to `dist/font.css` with no change. The library build does not
+ * process it, so the font files are not `data:` URLs. The consumer build resolves the import.
+ */
+function fontCss(): Plugin {
+  return {
+    name: 'constellation-font-css',
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'font.css',
+        source: readFileSync(resolve(import.meta.dirname, 'src/theme/font.css'), 'utf8'),
+      });
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
     react(),
+    fontCss(),
     dts({ include: ['src'], exclude: ['src/**/*.test.*', 'src/test/**'], entryRoot: 'src' }),
   ],
   build: {

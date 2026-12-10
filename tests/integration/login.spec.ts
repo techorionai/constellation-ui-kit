@@ -358,8 +358,9 @@ test.describe('UserMenu label in name', () => {
       const rule = await new AxeBuilder({ page }).include(BUTTON).withRules([RULE]).analyze();
       expect(rule.violations).toEqual([]);
       expect(rule.incomplete).toEqual([]);
-      expect(rule.passes.map((r) => r.id)).toEqual([RULE]);
-      expect(rule.passes[0]!.nodes).toHaveLength(1);
+      // The button has no `aria-label`. Its name comes from its content, so axe does not apply
+      // the rule. It is neither a violation nor an incomplete result (R1).
+      await expect(button).not.toHaveAttribute('aria-label');
 
       // Negative control: the old fixed name gives one violation on the button.
       await button.evaluate((element) => element.setAttribute('aria-label', 'User menu'));
@@ -371,13 +372,33 @@ test.describe('UserMenu label in name', () => {
   }
 
   // #11-I2
-  test('#11-I2 gives the button the name "TA User menu"', async ({ page }) => {
+  test('#11-I2 gives the button the name "Tess Admin admin@example.com User menu"', async ({
+    page,
+  }) => {
     await login(page);
-    const button = page.getByRole('button', { name: 'TA User menu', exact: true });
+    const name = 'Tess Admin admin@example.com User menu';
+    const button = page.getByRole('button', { name, exact: true });
     await expect(button).toBeVisible();
-    await expect(button).toHaveAccessibleName('TA User menu');
-    const visible = (await button.innerText()).trim();
-    expect(visible).toBe('TA');
-    expect('TA User menu'.startsWith(visible)).toBe(true);
+    await expect(button).toHaveAccessibleName(name);
+    // R10: read only the visible text. Skip the avatar (aria-hidden) and the sr-only text.
+    const visible = await button.evaluate((element) => {
+      const parts: string[] = [];
+      const walk = (node: Node) => {
+        if (node instanceof Element) {
+          if (node.getAttribute('aria-hidden') === 'true') return;
+          if (node.classList.contains('constellation-sr-only')) return;
+        }
+        if (node.nodeType === Node.TEXT_NODE) parts.push(node.textContent ?? '');
+        node.childNodes.forEach(walk);
+      };
+      walk(element);
+      return parts.join(' ').trim().split(/\s+/).join(' ');
+    });
+    expect(visible).toBe('Tess Admin admin@example.com');
+    expect(name.startsWith('Tess Admin admin@example.com')).toBe(true);
+    // The user button is in the navbar footer, not in the header (plan 009).
+    await expect(page.getByRole('navigation', { name: 'Main navigation' })).toContainText(
+      'Tess Admin',
+    );
   });
 });

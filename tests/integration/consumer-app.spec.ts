@@ -40,7 +40,7 @@ test.describe('consumer app', () => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1, name: 'Tickets' })).toBeVisible();
     await expect(page.getByText('Consumer app')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Tickets' })).toBeVisible();
+    await expect(page.getByRole('link', { name: /^Tickets/ })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Users' })).toBeVisible();
     expect(errors).toEqual([]);
   });
@@ -206,7 +206,10 @@ test.describe('consumer app', () => {
         await resolveColor(page, 'var(--mantine-color-dimmed)'),
       );
       expect(await description('Filters cleared.')).toBe(
-        await resolveColor(page, scheme === 'light' ? 'black' : 'var(--mantine-color-dark-0)'),
+        await resolveColor(
+          page,
+          scheme === 'light' ? 'var(--mantine-color-black)' : 'var(--mantine-color-dark-0)',
+        ),
       );
       // Negative control: without the name, axe finds the problem.
       await close.first().evaluate((el) => el.removeAttribute('aria-label'));
@@ -345,7 +348,7 @@ test.describe('consumer app', () => {
         page.getByLabel(label).evaluate((element) => getComputedStyle(element).borderTopColor);
       const controlBorder = await resolveColor(
         page,
-        scheme === 'light' ? 'var(--mantine-color-gray-6)' : 'var(--mantine-color-dark-2)',
+        scheme === 'light' ? 'var(--mantine-color-gray-5)' : 'var(--mantine-color-dark-3)',
       );
       expect(await borderOf('Default input')).toBe(controlBorder);
       expect(await borderOf('Disabled input')).toBe(
@@ -403,7 +406,7 @@ test.describe('consumer app', () => {
       await page.getByRole('button', { name: 'Try again' }).click();
       await expect(page.getByTestId('retries')).toHaveText('retries: 1');
       const header = await page.getByRole('banner').boundingBox();
-      expect(header?.height).toBe(48);
+      expect(header?.height).toBe(52);
       const contrast = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
       expect(contrast.violations).toEqual([]);
       const all = await new AxeBuilder({ page }).analyze();

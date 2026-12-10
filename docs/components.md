@@ -8,43 +8,73 @@ Application shell (guideline section 5.1). It has a header, a navbar with links,
 
 `AppLayout` renders a skip link "Skip to main content" as the first focus stop, before the header. It shows only when it has focus. When the user activates it, the focus moves to `main` and the URL does not change, so a router sees no new location. `main` has `id="main-content"` and `tabIndex={-1}`. The package exports the id as `MAIN_CONTENT_ID`. Do not add a second skip link and do not set another `id` on `main`.
 
-The header is 48px high. The header items are in this order:
+The header is 52px high (`APP_HEADER_HEIGHT`). The navbar is 220px wide. The header and the navbar have one inset of 16px, so the product mark, the navbar icons, the section labels, and the user avatar start at the same x position. The header items are in this order:
 
 1. The `Burger`, below the `sm` breakpoint only.
-2. `appIcon`.
-3. The app name.
-4. The `SpotlightButton`, when `withSpotlight` is `true`.
-5. `headerRight`.
-6. `ColorSchemeToggle`.
-7. `userMenu`.
+2. The product mark: the `ConstellationMark` tile (28px) and the app name. `appIcon` replaces the tile. `productMark` replaces the tile and the name.
+3. The `SpotlightButton`, when `withSpotlight` is `true`.
+4. `headerRight`.
+5. `ColorSchemeToggle`.
 
-| Prop            | Type                       | Meaning                                                                                        |
-| --------------- | -------------------------- | ---------------------------------------------------------------------------------------------- |
-| `appName`       | `string`                   | Name in the header.                                                                            |
-| `navItems`      | `{ label, path, icon? }[]` | Navigation links. `icon` is a `ReactNode`. Use a Tabler icon with `ICON_SM`, `ICON_STROKE_SM`. |
-| `renderLink`    | `(item) => ReactNode`      | Renders one link. Use it for a router link. Default: plain `a`.                                |
-| `appIcon`       | `ReactNode`                | The app icon before the name. Use a Tabler icon with `ICON_MD`, `ICON_STROKE_SM`.              |
-| `withSpotlight` | `boolean`                  | Shows the `SpotlightButton`. Default: `false`. The app must mount its own `Spotlight`.         |
-| `headerRight`   | `ReactNode`                | Slot for other header items, before `ColorSchemeToggle`.                                       |
-| `userMenu`      | `ReactNode`                | Slot at the end of the header. Put `UserMenu` here.                                            |
+The navbar has the links, grouped by `section`, and the `userMenu` in its footer. The main area has the canvas background. The header, the navbar, the cards, and the panels have the surface background.
+
+| Prop            | Type                                    | Meaning                                                                                                                     |
+| --------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `appName`       | `string`                                | Name in the header.                                                                                                         |
+| `navItems`      | `NavItem[]`                             | Navigation links. See "NavItem".                                                                                            |
+| `renderLink`    | `(item, { rightSection }) => ReactNode` | Renders one link. Use it for a router link. Give `rightSection` to the `rightSection` prop of the link. Default: plain `a`. |
+| `appIcon`       | `ReactNode`                             | The app icon in place of the `ConstellationMark` tile. Use a Tabler icon with `ICON_MD`, `ICON_STROKE`.                     |
+| `productMark`   | `ReactNode`                             | The product mark and name in place of the default.                                                                          |
+| `withSpotlight` | `boolean`                               | Shows the `SpotlightButton`. Default: `false`. The app must mount its own `Spotlight`.                                      |
+| `headerRight`   | `ReactNode`                             | Slot for other header items, before `ColorSchemeToggle`.                                                                    |
+| `userMenu`      | `ReactNode`                             | Slot in the navbar footer. Put `UserMenu` here.                                                                             |
+
+### NavItem
+
+| Field        | Type              | Meaning                                                                                                                          |
+| ------------ | ----------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `label`      | `string`          | The text of the link.                                                                                                            |
+| `path`       | `string`          | The target of the link.                                                                                                          |
+| `icon`       | `ReactNode`       | A Tabler icon with `ICON_MD` and `ICON_STROKE`.                                                                                  |
+| `section`    | `string`          | The section label. The navbar groups the items in the order of `navItems` and shows an overline label before each new `section`. |
+| `count`      | `number`          | A count at the right of the link. No count shows if it is not set.                                                               |
+| `countColor` | `'gray' \| 'red'` | The color of the count. Default: `gray`. Use `red` for a view of breached work. A count of 0 is gray, also with `red`.           |
+| `countLabel` | `string`          | A visually hidden text after the count, for example "tickets". The accessible name of the link is then "My tickets 12 tickets".  |
+
+The app sets `active` on its own link. In an active link, a gray count has the colors of the `light` primary variant, and the link has the rail (a 3px bar in the primary color at the left edge of the navbar). A `renderLink` with one parameter still works, but it shows no count.
 
 ```tsx
 import { IconTicket } from '@tabler/icons-react';
-import { ICON_MD, ICON_STROKE_SM } from '@techorionai/constellation-ui-kit';
+import { ICON_MD, ICON_STROKE } from '@techorionai/constellation-ui-kit';
 
 <AppLayout
   appName="Helpdesk"
-  appIcon={<IconTicket size={ICON_MD} stroke={ICON_STROKE_SM} aria-hidden="true" />}
   withSpotlight
-  navItems={[{ label: 'Tickets', path: '/tickets' }]}
-  renderLink={(item) => <NavLink to={item.path}>{item.label}</NavLink>}
+  navItems={[
+    {
+      label: 'Tickets',
+      path: '/tickets',
+      icon: <IconTicket size={ICON_MD} stroke={ICON_STROKE} aria-hidden="true" />,
+      count: 142,
+      countLabel: 'tickets',
+    },
+  ]}
+  renderLink={(item, { rightSection }) => (
+    <NavLink
+      component={Link}
+      to={item.path}
+      label={item.label}
+      leftSection={item.icon}
+      rightSection={rightSection}
+    />
+  )}
   userMenu={<UserMenu />}
 >
   {children}
 </AppLayout>;
 ```
 
-Upgrade from `v0.3.0`: move `UserMenu` from `headerRight` to `userMenu`. The header height changes from 60px to 48px, so the content of each page moves up by 12px.
+Upgrade from `v0.6.0`: `userMenu` shows in the navbar footer, not in the header. The header is 52px high (it was 48px), and the navbar is 220px wide (it was 240px). See "Upgrade from v0.6.0" in [install.md](install.md).
 
 ### Navigation progress
 
@@ -94,7 +124,7 @@ Shows the actor of a change (guideline section 13.3). The `actor` prop is `{ typ
 | `workflow` | `gray`   | `IconRoute`        |
 | Other      | `gray`   | `IconQuestionMark` |
 
-- The icons have the size `ICON_SM` and the stroke `ICON_STROKE_SM`.
+- The icons have the size `ICON_SM` and the stroke `ICON_STROKE`.
 - The label is the `name`. Without a `name`, the label is the type word and the first 8 characters of `id`, for example "User 1a2b3c4d". A tooltip then shows the full `id`.
 - An unknown type does not cause an error. The label is the `name`, or "Unknown actor" when the `name` is absent or empty. The tooltip shows "Unknown actor" and the `id`.
 - The badge has the role `img` and an accessible name with the type and the name or the full `id`.
@@ -119,7 +149,7 @@ Use `forActor` when a call has a subject and an actor (`sub` and `act`). Use `ap
 
 ## PageHeader
 
-Title (`h1`), optional `description`, and an `actions` slot. Two optional props are for a record page (guideline section 5.8):
+Title (`h1`, 24px), optional `description`, and an `actions` slot. The title row has a minimum height of 36px, with and without `actions`, so the content below it does not move when the action goes away. Two optional props are for a record page (guideline section 5.8):
 
 - `breadcrumbs`: a node above the title row (the title and the `actions`), for example Mantine `Breadcrumbs` with the links of the app. The kit puts it in a `nav` element with the name "Breadcrumb". The kit has no router, so the app gives the link nodes.
 - `badges`: a node next to the title, for example the status and the priority of a record. Use `InlineSelect` with `variant="badge"` for a badge that the user can change.
@@ -139,8 +169,9 @@ The record detail template of guideline section 5.8. It has a `header`, a `main`
 />
 ```
 
-- From the `md` breakpoint up, `main` has 8 columns and `side` has 4 columns. The `side` panel is an `aside` element with the name `sideLabel`. It is a panel with a border. In the dark scheme it has the `surface-card` color. It sticks below the header of `AppLayout` and scrolls by itself when it is higher than the viewport. The `aside` has `tabIndex={0}`, so a keyboard user can scroll it.
-- `AppLayout` sets the CSS variable `--constellation-header-height` (`APP_HEADER_HEIGHT`, 48 pixels). The sticky panel uses it. Without `AppLayout`, the fallback is `0px`.
+- From the `md` breakpoint up, `main` has 8 columns and `side` has 4 columns. The `side` panel is an `aside` element with the name `sideLabel`. It is a panel with a border and the surface background in both schemes. It sticks below the header of `AppLayout` and scrolls by itself when it is higher than the viewport. The `aside` has `tabIndex={0}`, so a keyboard user can scroll it.
+- `AppLayout` sets the CSS variable `--constellation-header-height` (`APP_HEADER_HEIGHT`, 52 pixels). The sticky panel uses it. Without `AppLayout`, the fallback is `0px`.
+- The optional prop `mobileSummary` is a node for the `tabs` mode. Below `md`, it shows above the tab list, for example a card with the triage fields. From `md` up, it does not show.
 - Below `md`, `sideBelow="stack"` (default) puts the side panel after the main column. `sideBelow="tabs"` shows two tabs. The `tabs` mode needs `mainLabel`, for example "Conversation". The name of the second tab is `sideLabel`.
 - The layout has no loading state. Put `Skeleton` nodes in the three slots, so the loading page has the shape of the page.
 
@@ -214,6 +245,22 @@ A click on "Undo" calls `onUndo` one time and closes the notification. Each fiel
 
 An avatar and a name for a person in a list, a field, or a conversation (guideline section 13.10). Props: `id`, `name?`, `type?` (default `user`), and `size?` (`sm` or `md`). `PersonAvatar` is the avatar alone (props `name?`, `type?`, `size?`), for example for `InlineSelect` `renderLeft`. The avatar is gray and has the initials of the name, or the icon of the type when there is no name. With no name, the text is the type word and the first 8 characters of `id`, for example "User 1a2b3c4d", and a tooltip shows the full `id`. The avatar is `aria-hidden`. It is not a `Badge`. Use `ActorBadge` for the attribution of a change.
 
+## PriorityLabel
+
+`<PriorityLabel level="urgent" label="Urgent" />`. The `level` is `urgent`, `high`, `normal`, or `low`. It shows a 16px Tabler icon and a 14px text with the weight 400. Only the icon has the color of the level (red, orange, and then dimmed for `normal` and `low`). The text has the text color. All icon colors have 3:1 or more on the canvas, the surface, and the raised surface in both schemes.
+
+## StatusDot
+
+`<StatusDot color="green">Resolved</StatusDot>`. A `Badge` of the `dot` variant. `color` is the color of the dot, for example the result of the `statusColor()` function of the app. Only the dot has the color. The text has the text color. Props: `size` (`sm`, or `lg` for the page header of a record) and `rightSection` (for example a chevron).
+
+## PropertyList
+
+`<PropertyList items={[{ label: 'Team', value: 'Tier 2' }]} />`. Metadata for a side panel as a description list in two columns: a label of 12px (dimmed) and a value of 14px. The label column is 80px or more, as wide as the longest label, and 120px or less. A value wraps and breaks at any character, so no text is hidden. A `value` can be an inline edit control, for example `InlineSelect`.
+
+## ConstellationMark
+
+`<ConstellationMark size={28} />`. The product mark of the platform: a tile in the primary color with four white stars on an arc and a four-point lead star. The tile color is `--constellation-mark` (`constellation.7` in the light scheme and `constellation.6` in the dark scheme). The SVG has `aria-hidden`, so the app name gives the name. `AppLayout` shows it when `appIcon` and `productMark` are not set.
+
 ## timerState and TimerProgress
 
 `timerState({ dueAt, totalMs?, now, completedAt?, stoppedAt?, breached?, pausedAt? })` returns `{ status, text, color, progress? }` (guideline section 12.5). The kit has no domain data, so the app gives `totalMs`, the total time of the target. Without `totalMs`, the helper uses only the 1 hour rule and gives no `progress`. A time value that is not a valid date throws a `RangeError`, so that bad data does not show as a state.
@@ -232,7 +279,7 @@ The inputs apply in this order: `stoppedAt`, `completedAt`, `pausedAt`, `dueAt`.
 | `dueAt`, 25% or less, or under 1 hour left | `due_soon`  | `orange` | "Due in 20 minutes"    |
 | `dueAt`, other                             | `on_track`  | `gray`   | "Due in 3 hours"       |
 
-`TimerProgress` takes a `label` and a `state` (the result of `timerState`, or `null`). It shows the label, the text, and a `Progress` bar. The bar has `aria-label` and `aria-valuetext` with the text, so the color is also in the text. With `null`, it shows "No target" and no bar.
+`TimerProgress` takes a `label` and a `state` (the result of `timerState`, or `null`). It shows the label, the text, and a `Progress` bar. The bar has `aria-label` and `aria-valuetext` with the text, so the color is also in the text. With `null`, it shows "No target" and no bar. The bar is 6px high. A met timer (completed, not breached) shows a full green bar.
 
 ## formatDurationLong and splitMinutes
 
@@ -276,9 +323,9 @@ Use the Mantine core `EmptyState` for a list or a page with no data. The theme s
 ```tsx
 import { Button, EmptyState } from '@mantine/core';
 import { IconInbox } from '@tabler/icons-react';
-import { ICON_XL } from '@techorionai/constellation-ui-kit';
+import { ICON_LG } from '@techorionai/constellation-ui-kit';
 
-<EmptyState icon={<IconInbox size={ICON_XL} />}>
+<EmptyState icon={<IconInbox size={ICON_LG} />}>
   <EmptyState.Title order={2}>No tickets</EmptyState.Title>
   <EmptyState.Description>Make a ticket to start.</EmptyState.Description>
   <EmptyState.Actions>
@@ -301,22 +348,25 @@ The kit export `EmptyState` is deprecated. A later minor release deletes it. It 
 
 ## Icons
 
-Use Tabler icons from `@tabler/icons-react`. Import each icon by name. Use the size constants of the kit.
+Use Tabler icons from `@tabler/icons-react`. Import each icon by name. Use the size constants of the kit. All icons have the stroke `ICON_STROKE`.
 
-| Constant         | Value | Use                                                           |
-| ---------------- | ----- | ------------------------------------------------------------- |
-| `ICON_SM`        | 16    | `Button` and input sections, `Menu` items, `Badge`, `NavLink` |
-| `ICON_MD`        | 20    | `ActionIcon` size `md`, `Alert` icon                          |
-| `ICON_LG`        | 24    | `ThemeIcon` size `lg`, notification icon                      |
-| `ICON_XL`        | 32    | `EmptyState` icon                                             |
-| `ICON_STROKE_SM` | 1.75  | The stroke for `ICON_SM` and `ICON_MD`                        |
-| `ICON_STROKE_LG` | 1.5   | The stroke for `ICON_LG` and `ICON_XL`                        |
+| Constant                           | Value | Use                                                                       |
+| ---------------------------------- | ----- | ------------------------------------------------------------------------- |
+| `ICON_XS`                          | 14    | Chevrons and selector icons                                               |
+| `ICON_SM`                          | 16    | In an input, a table header, a badge, a menu item                         |
+| `ICON_MD`                          | 18    | The navbar, action icons, and the input status                            |
+| `ICON_LG`                          | 20    | A stat or an empty state                                                  |
+| `ICON_STROKE`                      | 1.5   | The stroke of all icons                                                   |
+| `ICON_XL`                          | 32    | Deprecated. The kit does not use it. A later minor release removes it.    |
+| `ICON_STROKE_SM`, `ICON_STROKE_LG` | 1.5   | Deprecated. Aliases of `ICON_STROKE`. A later minor release removes them. |
+
+`ICON_MD` and `ICON_LG` keep their meaning (medium and large), but the sizes changed from 20 and 24 to 18 and 20 in `v0.7.0`.
 
 ```tsx
 import { IconPlus } from '@tabler/icons-react';
-import { ICON_SM, ICON_STROKE_SM } from '@techorionai/constellation-ui-kit';
+import { ICON_SM, ICON_STROKE } from '@techorionai/constellation-ui-kit';
 
-<Button leftSection={<IconPlus size={ICON_SM} stroke={ICON_STROKE_SM} />}>New ticket</Button>;
+<Button leftSection={<IconPlus size={ICON_SM} stroke={ICON_STROKE} />}>New ticket</Button>;
 ```
 
 ## Data tables
@@ -340,7 +390,7 @@ import { dataTableDefaults } from '@techorionai/constellation-ui-kit';
 <DataTable {...dataTableDefaults} columns={columns} records={records} />;
 ```
 
-`dataTableDefaults` is `{ withTableBorder: true, highlightOnHover: true, verticalSpacing: 'xs', minHeight: 150 }`.
+`dataTableDefaults` is `{ withTableBorder: true, highlightOnHover: true, verticalSpacing: 'xs', minHeight: 150 }`. The value `verticalSpacing: 'xs'` does not change in `v0.7.0` (rows of approximately 57px with a two-line cell).
 
 A sortable header of `mantine-datatable` has the role `button`. A click on a new column keeps the sort direction. A second click on the same column changes the direction.
 
@@ -387,7 +437,9 @@ The page for a user who is not logged in. It shows the `appName` of `AuthProvide
 
 ### UserMenu
 
-Avatar with the initials of the user. The accessible name of the avatar button is "<initials> User menu", for example "TU User menu". The name starts with the visible initials (WCAG 2.5.3, Label in Name). The menu shows the name and the email, a link "Account security" to `<issuer>/account/security` (it opens on the identity origin), and "Log out". It renders nothing when no user is logged in. Use it for `userMenu` of `AppLayout`.
+The user button of the navbar footer and its menu. Give it to `userMenu` of `AppLayout`. The button shows a gray avatar (32px, the initials), the name (14px, weight 500), the email (12px, dimmed), and a selector icon. With no name, the first line is the email. With no email, it is the `sub`. The two lines have an ellipsis. The accessible name is the visible text and "User menu", for example "Maya Andersen maya.andersen@example.com User menu". It starts with the visible text (WCAG 2.5.3, Label in Name).
+
+The menu opens above the button. It shows "Signed in as <email>", a link "Account security" to `<issuer>/account/security` (it opens on the identity origin), the items of the optional prop `menuItems`, a divider, and "Log out". `menuItems` is a `ReactNode` for app items. It renders nothing when no user is logged in.
 
 ### ScopeGate
 

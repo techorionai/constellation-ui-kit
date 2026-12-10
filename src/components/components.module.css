@@ -1,6 +1,48 @@
+/* The app shell (plan 009). The header and the navbar have one inset of 16 px (8 + 8). */
+.main {
+  background-color: var(--constellation-canvas);
+}
+
+.navbar {
+  --constellation-navbar-padding: 8px;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--constellation-surface);
+}
+
+.navScroll {
+  flex: 1;
+  min-height: 0;
+  padding: 12px var(--constellation-navbar-padding) 8px;
+  overflow-y: auto;
+}
+
+.navSection {
+  padding: 16px 8px 6px;
+}
+
 .navItem {
   display: block;
   margin-bottom: 2px;
+}
+
+.navFooter {
+  padding: var(--constellation-navbar-padding);
+  border-top: calc(0.0625rem * var(--mantine-scale)) solid var(--constellation-border);
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--mantine-color-text);
+}
+
+.wordmark {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .requestId {
@@ -8,18 +50,15 @@
 }
 
 /*
- * Guideline sections 5.8 and 6.14: the side panel is a panel. It has a border and, in the dark
- * scheme, the `surface-card` color (`dark.6`), which is different from the page background.
+ * Guideline sections 5.8 and 6.14: the side panel is a panel. It has a border and the surface
+ * background in both color schemes (plan 009).
  */
 .recordSide {
   min-width: 0;
-  padding: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-lg);
   border: calc(0.0625rem * var(--mantine-scale)) solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-default);
-}
-
-:global([data-mantine-color-scheme='dark']) .recordSide {
-  background-color: var(--mantine-color-dark-6);
+  background-color: var(--constellation-surface);
 }
 
 /* The breakpoint is the `md` breakpoint of the theme. `BELOW_MD_QUERY` has the same value. */
@@ -79,4 +118,58 @@
   width: max-content;
   max-width: 16rem;
   margin-top: calc(0.125rem * var(--mantine-scale));
+}
+
+/*
+ * Plan 009 decisions UD29 and UD33: the label column is 80 px or more, as wide as the longest
+ * label, and 120 px or less. A value wraps and breaks at any character.
+ */
+.propertyList {
+  display: grid;
+  grid-template-columns: minmax(80px, max-content) minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 10px;
+  margin: 0;
+}
+
+.propertyRow {
+  display: contents;
+}
+
+.propertyList dt {
+  max-width: 120px;
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1.4;
+  color: var(--mantine-color-dimmed);
+}
+
+.propertyList dd {
+  min-width: 0;
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+/* Plan 009 decision UD34: the title row has the height of a button, with and without actions. */
+.titleRow {
+  min-height: 36px;
+}
+
+/* The user button of the navbar footer. */
+.userButton {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  border-radius: var(--mantine-radius-md);
+}
+
+.userButton:hover {
+  background-color: var(--constellation-surface-raised);
+}
+
+.userText {
+  flex: 1;
+  min-width: 0;
+  text-align: start;
 }

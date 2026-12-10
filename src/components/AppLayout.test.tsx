@@ -137,7 +137,7 @@ describe('AppLayout header', () => {
   });
 
   // B-U13a
-  it('B-U13a puts the header items in order with a height of 48px', () => {
+  it('B-U13a puts the header items in order with a height of 52px', () => {
     renderWithProviders(
       <AppLayout
         appName="Helpdesk"
@@ -155,17 +155,21 @@ describe('AppLayout header', () => {
       screen.getByRole('button', { name: /Search/ }),
       screen.getByTestId('header-right'),
       screen.getByRole('button', { name: /color scheme/ }),
-      screen.getByTestId('user-menu'),
     ];
     for (let index = 1; index < marks.length; index += 1) {
       const order = marks[index - 1]!.compareDocumentPosition(marks[index]!);
       expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     }
     marks.forEach((mark) => expect(header).toContainElement(mark));
-    // AppShell writes the height in a style element: 48px is 3rem.
-    expect(APP_HEADER_HEIGHT).toBe(48);
+    // U7, U9: the user menu slot is in the navbar footer, not in the header.
+    expect(header).not.toContainElement(screen.getByTestId('user-menu'));
+    expect(screen.getByRole('navigation', { name: 'Main navigation' })).toContainElement(
+      screen.getByTestId('user-menu'),
+    );
+    // AppShell writes the height in a style element: 52px is 3.25rem.
+    expect(APP_HEADER_HEIGHT).toBe(52);
     const styles = [...document.querySelectorAll('style')].map((item) => item.textContent).join('');
-    expect(styles).toContain('--app-shell-header-height:calc(3rem * var(--mantine-scale))');
+    expect(styles).toContain('--app-shell-header-height:calc(3.25rem * var(--mantine-scale))');
   });
 
   it('renders one navigation progress bar', () => {

@@ -8,7 +8,7 @@ import {
   IconUser,
   type Icon,
 } from '@tabler/icons-react';
-import { ICON_SM, ICON_STROKE_SM } from '../icons';
+import { ICON_SM, ICON_STROKE } from '../icons';
 
 /** The known actor types of the platform. The API types are open, so other strings can come. */
 export type ActorType = 'user' | 'agent' | 'service' | 'workflow';
@@ -88,7 +88,7 @@ function SingleBadge({ actor }: { actor: Actor }) {
     <Badge
       component="span"
       color={style?.color ?? 'gray'}
-      leftSection={<Icon size={ICON_SM} stroke={ICON_STROKE_SM} aria-hidden="true" />}
+      leftSection={<Icon size={ICON_SM} stroke={ICON_STROKE} aria-hidden="true" />}
       role="img"
       aria-label={ariaLabel}
       data-actor-type={style ? actor.type : 'unknown'}

@@ -27,7 +27,7 @@ describe('ColorSchemeToggle', () => {
     let icon = button.querySelector('svg');
     expect(icon).toHaveClass('tabler-icon-moon');
     expect(icon).toHaveAttribute('aria-hidden', 'true');
-    expect(icon).toHaveAttribute('width', '20');
+    expect(icon).toHaveAttribute('width', '18');
     await user.click(button);
     const next = screen.getByRole('button', { name: 'Switch to light color scheme' });
     icon = next.querySelector('svg');

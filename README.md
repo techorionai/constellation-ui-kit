@@ -9,7 +9,7 @@ The kit is not in a package registry. Each release has a tarball. Add the tarbal
 ```json
 {
   "dependencies": {
-    "@techorionai/constellation-ui-kit": "https://github.com/techorionai/constellation-ui-kit/releases/download/v0.6.0/techorionai-constellation-ui-kit-0.6.0.tgz"
+    "@techorionai/constellation-ui-kit": "https://github.com/techorionai/constellation-ui-kit/releases/download/v0.7.0/techorionai-constellation-ui-kit-0.7.0.tgz"
   }
 }
 ```
@@ -38,6 +38,7 @@ export default defineConfig({ plugins: [react(), constellationColorScheme()] });
 
 ```tsx
 // main.tsx
+import '@techorionai/constellation-ui-kit/font.css';
 import '@mantine/core/styles.css';
 import '@mantine/dates/styles.css';
 import '@mantine/notifications/styles.css';
