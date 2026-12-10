@@ -9,6 +9,8 @@
 | `npm test`                 | Unit tests (Vitest, jsdom, Testing Library, `vitest-axe`). |
 | `npm run build`            | Vite library build to `dist/`.                             |
 | `npm run test:integration` | Integration test. See below.                               |
+| `npm run playground`       | Mockup playground. See "Mockup playground".                |
+| `npm run playground:shots` | Screenshots of the mockup folder. See "Mockup playground". |
 
 The first run of the integration test needs a browser: `npx playwright install --with-deps chromium`.
 
@@ -20,9 +22,11 @@ The first run of the integration test needs a browser: `npx playwright install -
 2. Installs the tarball in `testdata/consumer-app/` with `npm install --no-save`, then runs `tsc` and `vite build`. The consumer app has its own committed `package-lock.json`. It does not list the kit, so a new tarball hash does not change a committed file.
 3. Runs the release pack script with a good tag and a bad tag.
 4. Serves the consumer app with `vite preview`. The preview server sends the Content Security Policy of [theme.md](theme.md).
-5. Runs the Playwright tests of the pages (`consumer-app.spec.ts`). The tests check the render, the color scheme at `DOMContentLoaded`, the network requests, and the CSP violations. They also check the accessibility with `@axe-core/playwright` in both schemes (color contrast included) and the burger button. The tests A-I2 to A-I4 check the keyboard focus outline, the `mantine-datatable` page `/table`, and the control border colors in both schemes. B-I3 opens the Spotlight with Ctrl+K and runs an action. B-I4 runs axe on the `ActorBadge` forms, the Spotlight button, and the `ProblemAlert` with `onRetry` in both schemes, and checks the 48px header. `consumer-app-record.spec.ts` runs the tests E1 to E13 on the page `/record` of the consumer app (the record detail template). They check the axe rules in both schemes, the sticky side panel, the layout at 375px, the keyboard paths of the in-place fields, the Undo notification (also with the keyboard focus), the read only mode (`?readonly=1`), the loading and error states (`?state=loading` and `?state=error`), the save error below a header badge, the scroll of the side panel with the keyboard, the response target with `DurationInput`, and the absolute time in a tooltip.
+5. Runs the Playwright tests of the pages (`consumer-app.spec.ts`). The tests check the render, the color scheme at `DOMContentLoaded`, the network requests, and the CSP violations. They also check the accessibility with `@axe-core/playwright` in both schemes (color contrast included) and the burger button. The tests A-I2 to A-I4 check the keyboard focus outline, the `mantine-datatable` page `/table`, and the control border colors in both schemes. B-I3 opens the Spotlight with Ctrl+K and runs an action. B-I4 runs axe on the `ActorBadge` forms, the Spotlight button, and the `ProblemAlert` with `onRetry` in both schemes, and checks the 52px header. `consumer-app-record.spec.ts` runs the tests E1 to E13 on the page `/record` of the consumer app (the record detail template). They check the axe rules in both schemes, the sticky side panel, the layout at 375px, the keyboard paths of the in-place fields, the Undo notification (also with the keyboard focus), the read only mode (`?readonly=1`), the loading and error states (`?state=loading` and `?state=error`), the save error below a header badge, the scroll of the side panel with the keyboard, the response target with `DurationInput`, and the absolute time in a tooltip.
 
 The consumer app uses the same Mantine version as the kit, the PostCSS setup, the CSS import sequence, and the provider tree of [theme.md](theme.md). It is the app template of the kit.
+
+`consumer-app-theme.spec.ts` checks theme v2: the Inter font from the same origin (I2), the header height (I5), the canvas and surface backgrounds (I6), the burger (I7), the navbar counts (I11), the error and focus borders of inputs (I12), and the focus order of the shell (E2). Step 1 also checks that the tarball has `dist/font.css` and that `dist/index.js` has no CSS import. Step 2 checks that the build output has the font files as separate files, not `data:` URLs, and runs `vitest run` in the consumer app (I10). The test `src/kit.test.tsx` of the consumer app imports the kit from `node_modules` with the default Vitest configuration.
 
 ### Login tests
 
@@ -38,6 +42,17 @@ After step 5, the runner starts PostgreSQL (`postgres:18.7-alpine`), Valkey (`va
 The time limit of the `integration` job is 45 minutes (`integration-timeout-minutes` in `ci.yml`). The job pulls three images and runs two identity instances. The default limit of `frontend.yml` is 30 minutes.
 
 To run only the login tests of an existing build, use the `UI_KIT_*` variables that `run.mjs` sets for Playwright. The easier way is `npm run test:integration`.
+
+## Mockup playground
+
+The playground renders mockups with the real theme, so the design phase of an issue can check a page before it writes the code. It is a Vite app in `playground/`. It uses `src/` of the kit through an alias, so it needs no build. The folder of the mockups is outside the repository.
+
+| Command                                               | Use                                                                                 |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `MOCKUP_DIR=<absolute path> npm run playground`       | Starts the playground. Each `*.tsx` file of the folder is a page at `/<file name>`. |
+| `MOCKUP_DIR=<absolute path> npm run playground:shots` | Writes the screenshots to `<MOCKUP_DIR>/../shots/`.                                 |
+
+A mockup file has a default export, a React component. It imports the kit by its package name (`@techorionai/constellation-ui-kit`, and `@techorionai/constellation-ui-kit/testing` for `TestAuthProvider`). It can import React, Mantine, and Tabler icons. The playground uses one copy of each package. It copies the provider tree and the CSS import order of the consumer app (`font.css`, the Mantine styles, and the kit styles). The pages need no router. `playground:shots` starts the playground and uses Chromium of Playwright. For each page it writes `<page>-1280-light.png`, `<page>-1280-dark.png`, `<page>-375-light.png`, and `<page>-375-dark.png` (full page), and the same names with `-viewport` (first screen). The playground is not in the package files.
 
 ## Testing entry
 

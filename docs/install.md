@@ -10,7 +10,7 @@ Each GitHub release has two files:
 Use the tarball URL as the version of the package in `package.json`:
 
 ```json
-"@techorionai/constellation-ui-kit": "https://github.com/techorionai/constellation-ui-kit/releases/download/v0.6.0/techorionai-constellation-ui-kit-0.6.0.tgz"
+"@techorionai/constellation-ui-kit": "https://github.com/techorionai/constellation-ui-kit/releases/download/v0.7.0/techorionai-constellation-ui-kit-0.7.0.tgz"
 ```
 
 A public GitHub release needs no account, no token, and no registry login.
@@ -79,13 +79,15 @@ Use the extension `.cjs` if `package.json` has `"type": "module"`.
 
 Import the style files one time, in `src/main.tsx`, in this sequence:
 
-1. `@mantine/core/styles.css`.
-2. The styles of each other Mantine package that your application uses, for example `@mantine/dates/styles.css`, `@mantine/notifications/styles.css`, `@mantine/spotlight/styles.css`, and `@mantine/nprogress/styles.css`. `AppLayout` renders the `NavigationProgress` of `@mantine/nprogress`, so each app needs `@mantine/nprogress/styles.css`. An app with `withSpotlight` needs `@mantine/spotlight/styles.css`.
-3. `mantine-datatable/styles.css`, if your application uses it.
-4. `@techorionai/constellation-ui-kit/styles.css`.
-5. The global CSS of your application, if it has one.
+1. `@techorionai/constellation-ui-kit/font.css`, for the Inter font.
+2. `@mantine/core/styles.css`.
+3. The styles of each other Mantine package that your application uses, for example `@mantine/dates/styles.css`, `@mantine/notifications/styles.css`, `@mantine/spotlight/styles.css`, and `@mantine/nprogress/styles.css`. `AppLayout` renders the `NavigationProgress` of `@mantine/nprogress`, so each app needs `@mantine/nprogress/styles.css`. An app with `withSpotlight` needs `@mantine/spotlight/styles.css`.
+4. `mantine-datatable/styles.css`, if your application uses it.
+5. `@techorionai/constellation-ui-kit/styles.css`.
+6. The global CSS of your application, if it has one.
 
 ```ts
+import '@techorionai/constellation-ui-kit/font.css';
 import '@mantine/core/styles.css';
 import '@mantine/dates/styles.css';
 import '@mantine/notifications/styles.css';
@@ -95,13 +97,24 @@ import 'mantine-datatable/styles.css';
 import '@techorionai/constellation-ui-kit/styles.css';
 ```
 
-The kit styles must load after the Mantine styles. The kit styles change the border color of the controls and add the focus outline. Do not import `styles.css` and `styles.layer.css` of the same package.
+`font.css` loads the Inter font. Import it in the entry file, before `styles.css`. If you do not import it, the system font stack shows. The kit styles must load after the Mantine styles. The kit styles change the border color of the controls and add the focus outline. Do not import `styles.css` and `styles.layer.css` of the same package.
 
 If you use TypeScript, add `/// <reference types="vite/client" />` to a `.d.ts` file. Then TypeScript accepts the style imports.
 
+## Upgrade from v0.6.0
+
+1. Change the tarball URL to `v0.7.0`.
+2. Import `@techorionai/constellation-ui-kit/font.css` in the entry file, before `@techorionai/constellation-ui-kit/styles.css`. No CSP change is necessary. No Vitest configuration change is necessary, because the kit JavaScript has no CSS import.
+3. `UserMenu` shows in the navbar footer. Keep it in the `userMenu` prop of `AppLayout`. Tests that look for the user menu in the header (the `banner` landmark) must look in the navbar. The accessible name of the button is now the name, the email, and "User menu", for example "Maya Andersen maya.andersen@example.com User menu".
+4. The header is 52px high (it was 48px). The navbar is 220px wide (it was 240px). `APP_HEADER_HEIGHT` is 52. Page padding is 32px from the `sm` breakpoint up. The main area has the canvas background and the navbar, header, cards, and panels have the surface background.
+5. `renderLink` gets a second argument: `renderLink(item, { rightSection })`. Give `rightSection` to the `rightSection` prop of your `NavLink`. A `renderLink` with one parameter still works, but it shows no count. `NavItem` has the new optional fields `section`, `count`, `countColor`, and `countLabel`.
+6. The icon constants changed. `ICON_MD` is 18px (it was 20px), and `ICON_LG` is 20px (it was 24px). New: `ICON_XS` (14px) and `ICON_STROKE` (1.5). `ICON_XL`, `ICON_STROKE_SM`, and `ICON_STROKE_LG` are deprecated, and a later minor release removes them.
+7. The theme has a new primary color (mulberry), the Inter font, a type scale, new `gray` and `dark` tuples, and the surface variables `--constellation-*`. Remove local CSS that sets the same values, for example a surface background on a side panel, a card, or a table. Use the variables of [theme.md](theme.md) instead.
+8. New parts: `PriorityLabel`, `StatusDot`, `PropertyList`, `ConstellationMark`, `UserMenu` `menuItems`, and `RecordDetailLayout` `mobileSummary`. `TimerProgress` shows a full green bar for a met timer.
+
 ## Upgrade from v0.5.0
 
-1. Change the tarball URL to `v0.6.0`.
+1. Change the tarball URL to `v0.6.0`, or to `v0.7.0` and then do the steps of "Upgrade from v0.6.0".
 2. No breaking change. All new parts are additive. Application code and tests need no change.
 3. New parts: `RecordDetailLayout`, `InlineSelect`, `InlineText`, `PersonLabel`, `TimerProgress`, `DurationInput`, `notifySuccess`, `notifyUndo`, `notifyError`, `timerState`, `formatDurationLong`, `splitMinutes`, `formatListRange`, and `APP_HEADER_HEIGHT`. `PageHeader` has the new props `breadcrumbs` and `badges`. See [components.md](components.md).
 4. `AppLayout` sets the CSS variable `--constellation-header-height` on its root element.
