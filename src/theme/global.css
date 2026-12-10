@@ -308,6 +308,16 @@ body {
   white-space: nowrap;
 }
 
+/* The same rules for `mantine-datatable`, which has its own header classes. */
+.mantine-datatable-table .mantine-datatable-header th {
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 500;
+  color: var(--mantine-color-dimmed);
+  background-color: var(--constellation-surface-raised);
+  border-bottom-color: var(--constellation-border);
+  white-space: nowrap;
+}
+
 .mantine-Table-thead .mantine-Table-tr {
   border-bottom: 1px solid var(--constellation-border);
 }

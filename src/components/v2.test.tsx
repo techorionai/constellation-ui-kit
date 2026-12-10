@@ -5,6 +5,7 @@ import { renderWithProviders, screen, userEvent, within } from '../testing';
 import { contrastRatio } from '../theme/contrast';
 import { AppLayout, type NavItem } from './AppLayout';
 import { ConstellationMark } from './ConstellationMark';
+import { InlineSelect } from './InlineSelect';
 import { PageHeader } from './PageHeader';
 import { PriorityLabel } from './PriorityLabel';
 import { PropertyList } from './PropertyList';
@@ -242,6 +243,58 @@ describe('StatusDot, PropertyList, TimerProgress, PageHeader', () => {
     expect(container.querySelectorAll('dt')).toHaveLength(2);
     expect(container.querySelector('dt')).toHaveTextContent('Customer');
     expect(container.querySelector('dd')).toHaveTextContent('Northwind');
+  });
+
+  it('R7 gives two items with the same label a different key', () => {
+    const { container } = renderWithProviders(
+      <PropertyList
+        items={[
+          { label: 'Tag', value: 'one' },
+          { label: 'Tag', value: 'two' },
+        ]}
+      />,
+    );
+    expect(container.querySelectorAll('dd')).toHaveLength(2);
+  });
+
+  // R13
+  it('R13 makes a badge InlineSelect in the PageHeader badges slot a lg badge', () => {
+    const select = (
+      <InlineSelect
+        variant="badge"
+        label="Status"
+        value="open"
+        data={[{ value: 'open', label: 'Open', color: 'constellation' }]}
+        canEdit
+        onChange={() => undefined}
+      />
+    );
+    const { container, unmount } = renderWithProviders(
+      <PageHeader title="Printer" badges={select} />,
+    );
+    expect(container.querySelector('.mantine-Badge-root')).toHaveAttribute('data-size', 'lg');
+    unmount();
+    const outside = renderWithProviders(select);
+    expect(outside.container.querySelector('.mantine-Badge-root')).toHaveAttribute(
+      'data-size',
+      'sm',
+    );
+    outside.unmount();
+    const explicit = renderWithProviders(
+      <InlineSelect
+        variant="badge"
+        label="Status"
+        value="open"
+        data={[{ value: 'open', label: 'Open' }]}
+        canEdit={false}
+        badgeSize="lg"
+        onChange={() => undefined}
+      />,
+    );
+    expect(explicit.container.querySelector('.mantine-Badge-root')).toHaveAttribute(
+      'data-size',
+      'lg',
+    );
   });
 
   // U13

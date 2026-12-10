@@ -1,10 +1,16 @@
-import { useId, type ReactNode } from 'react';
+import { createContext, useContext, useId, type ReactNode } from 'react';
 import { Badge, Combobox, Loader, Select, Text, useCombobox, VisuallyHidden } from '@mantine/core';
 import { IconChevronDown } from '@tabler/icons-react';
 import { ICON_STROKE, ICON_XS } from '../icons';
 import { FOCUS_CLASS } from '../theme/theme';
 import { lowerFirst } from './fieldText';
 import classes from './components.module.css';
+
+/** The size of a badge of the `badge` variant. `lg` is 28 px high and is for the page header. */
+export type InlineSelectBadgeSize = 'sm' | 'lg';
+
+/** `PageHeader` gives `lg` to the `badge` variants in its `badges` slot (plan 009 decision UD9). */
+export const InlineSelectBadgeSizeContext = createContext<InlineSelectBadgeSize>('sm');
 
 export interface InlineSelectOption {
   value: string;
@@ -39,6 +45,11 @@ export interface InlineSelectProps {
   clearable?: boolean;
   /** `field` is a labeled select. `badge` is a badge that the user selects to change it. */
   variant?: 'field' | 'badge';
+  /**
+   * The size of the badge in the `badge` variant. The default is `lg` inside the `badges` slot of
+   * `PageHeader` and `sm` elsewhere.
+   */
+  badgeSize?: InlineSelectBadgeSize;
 }
 
 /**
@@ -59,8 +70,11 @@ export function InlineSelect({
   emptyText = 'None',
   clearable = false,
   variant = 'field',
+  badgeSize,
 }: InlineSelectProps) {
   const errorId = useId();
+  const contextSize = useContext(InlineSelectBadgeSizeContext);
+  const size = badgeSize ?? contextSize;
   const combobox = useCombobox({ onDropdownClose: () => combobox.resetSelectedOption() });
   const selected = data.find((option) => option.value === value);
   const valueText = selected?.label ?? value ?? emptyText;
@@ -69,6 +83,7 @@ export function InlineSelect({
     const badge = (
       <Badge
         component="span"
+        size={size}
         color={selected?.color ?? 'gray'}
         rightSection={
           canEdit ? (

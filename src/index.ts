@@ -19,6 +19,7 @@ export {
 export {
   AppLayout,
   APP_HEADER_HEIGHT,
+  APP_NAVBAR_WIDTH,
   MAIN_CONTENT_ID,
   type AppLayoutProps,
   type NavItem,
@@ -47,6 +48,7 @@ export { ConstellationMark, type ConstellationMarkProps } from './components/Con
 export { RecordDetailLayout, type RecordDetailLayoutProps } from './components/RecordDetailLayout';
 export {
   InlineSelect,
+  type InlineSelectBadgeSize,
   type InlineSelectOption,
   type InlineSelectProps,
 } from './components/InlineSelect';

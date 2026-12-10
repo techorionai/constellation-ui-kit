@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Group, Stack, Text, Title } from '@mantine/core';
+import { InlineSelectBadgeSizeContext } from './InlineSelect';
 import classes from './components.module.css';
 
 export interface PageHeaderProps {
@@ -34,7 +35,9 @@ export function PageHeader({ title, description, actions, breadcrumbs, badges }:
           {badges ? (
             <Group gap="sm" wrap="wrap" align="center">
               {heading}
-              {badges}
+              <InlineSelectBadgeSizeContext.Provider value="lg">
+                {badges}
+              </InlineSelectBadgeSizeContext.Provider>
             </Group>
           ) : (
             heading

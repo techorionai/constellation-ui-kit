@@ -233,6 +233,22 @@ describe('theme v2', () => {
     );
     expect(css).toContain('.mantine-Pagination-control[data-active]');
     expect(rule('.mantine-Table-th {')).toContain('--constellation-surface-raised');
+    // D1: the raised header of `mantine-datatable`, which has its own header classes.
+    const dataTableHeader = rule('.mantine-datatable-table .mantine-datatable-header th {');
+    expect(dataTableHeader).toContain('background-color: var(--constellation-surface-raised)');
+    expect(dataTableHeader).toContain('border-bottom-color: var(--constellation-border)');
+    // R3: the ID4 rules are global selectors on the static Mantine class names (plan 009 step 5).
+    for (const selector of [
+      '.mantine-Button-root',
+      '.mantine-ActionIcon-root',
+      '.mantine-Input-input',
+      '.mantine-Table-th',
+      '.mantine-Pagination-control',
+      '.mantine-Tabs-tab[data-active]',
+      '.mantine-Alert-root',
+    ]) {
+      expect(css).toContain(selector);
+    }
     expect(css).toContain('color-mix(in srgb, var(--badge-color) 26%, transparent)');
     expect(css).not.toMatch(/\.constellation-card[^{]*\{[^}]*box-shadow/);
   });

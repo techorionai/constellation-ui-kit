@@ -19,8 +19,8 @@ export interface PropertyListProps {
 export function PropertyList({ items }: PropertyListProps) {
   return (
     <dl className={classes.propertyList}>
-      {items.map((item) => (
-        <div key={item.label} className={classes.propertyRow}>
+      {items.map((item, index) => (
+        <div key={`${index}-${item.label}`} className={classes.propertyRow}>
           <dt>{item.label}</dt>
           <dd>{item.value}</dd>
         </div>

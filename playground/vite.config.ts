@@ -23,7 +23,7 @@ export function mockupDirectory(): string {
  * the repository has no `node_modules`, so its bare imports resolve from the playground. Thus it
  * uses one copy of React and Mantine.
  */
-function mockups(directory: string): Plugin {
+export function mockups(directory: string): Plugin {
   return {
     name: 'constellation-playground-mockups',
     enforce: 'pre',

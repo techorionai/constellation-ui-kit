@@ -94,6 +94,13 @@ const SYSTEM_FONT_STACK =
 const MONO_FONT_STACK =
   'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace';
 
+/** The light scheme values of text, body, border, and dimmed text. One source for the theme and the resolver. */
+export const LIGHT_TEXT_COLOR = '#191c23';
+export const LIGHT_BODY_COLOR = '#ffffff';
+export const LIGHT_BORDER_COLOR = '#e2e5eb';
+export const LIGHT_DIMMED_COLOR = '#5b6271';
+export const DARK_BORDER_COLOR = '#353a45';
+
 /** The focus class of guideline section 3.6. The kit `styles.css` defines it. */
 export const FOCUS_CLASS = 'constellation-focus';
 
@@ -107,7 +114,7 @@ export const constellationTheme = createTheme({
   primaryColor: 'constellation',
   primaryShade: { light: 7, dark: 6 },
   colors: { constellation, gray, dark, red, green, orange },
-  black: '#191c23',
+  black: LIGHT_TEXT_COLOR,
   autoContrast: true,
   luminanceThreshold: 0.3,
   variantColorResolver: constellationVariantResolver,

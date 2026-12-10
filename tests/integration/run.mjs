@@ -3,13 +3,14 @@
 // 1. Pack the kit and check the tarball (I1, A-I1).
 // 2. Install the tarball in testdata/consumer-app and build the app (I2, A-I1).
 // 3. Run the release pack tests (I7).
+// 3b. Run `npm run playground:shots` with a test mockup folder (I8).
 // 4. Serve the app with the CSP and run Playwright (I3 to I6, I8, I9, A-I2 to A-I4).
 // 5. Start PostgreSQL, Valkey, and identity with testcontainers. Run the login tests
 //    (login I1 to I9, I11, I12, and I13 of the login plan). Then run the MFA test (login I10)
 //    with a second set of containers. login I14 is in step 1. These tests are also A-I5.
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
@@ -354,8 +355,46 @@ try {
     fail('package-lock.json changed');
   }
 
-  // I3 to I6, I8, I9: serve the app and run Playwright.
-  console.log('== I3 to I6, I8, I9: browser tests');
+  // I8: `npm run playground:shots` with a test mockup folder outside the repository.
+  console.log('== I8: playground screenshots');
+  const statusBeforeShots = capture('git', ['status', '--porcelain', '--untracked-files=all'], {
+    cwd: root,
+  });
+  const shotsRoot = join(work, 'i8');
+  const mockupDir = join(shotsRoot, 'mockups');
+  mkdirSync(mockupDir, { recursive: true });
+  const mockupSource = (title) =>
+    `import { Button, Title } from '@mantine/core';\n` +
+    `export default function Mockup() {\n` +
+    `  return (<><Title order={1}>${title}</Title><Button>Save</Button></>);\n` +
+    `}\n`;
+  writeFileSync(join(mockupDir, 'one.tsx'), mockupSource('One'));
+  writeFileSync(join(mockupDir, 'two.tsx'), mockupSource('Two'));
+  runNpm(['run', 'playground:shots'], {
+    cwd: root,
+    env: { ...process.env, MOCKUP_DIR: mockupDir },
+  });
+  const shotFiles = readdirSync(join(shotsRoot, 'shots'));
+  for (const page of ['one', 'two']) {
+    for (const width of [1280, 375]) {
+      for (const scheme of ['light', 'dark']) {
+        for (const suffix of ['', '-viewport']) {
+          const name = `${page}-${width}-${scheme}${suffix}.png`;
+          if (!shotFiles.includes(name)) fail(`I8: the screenshot ${name} is missing`);
+        }
+      }
+    }
+  }
+  if (shotFiles.length !== 16) fail(`I8: expected 16 screenshots, found ${shotFiles.length}`);
+  const statusAfterShots = capture('git', ['status', '--porcelain', '--untracked-files=all'], {
+    cwd: root,
+  });
+  if (statusAfterShots !== statusBeforeShots) {
+    fail(`I8: the screenshots changed files in the repository: ${statusAfterShots}`);
+  }
+
+  // I3 to I6, I9: serve the app and run Playwright.
+  console.log('== I3 to I6, I9: browser tests');
   const port = await freePort();
   server = spawn(
     process.execPath,

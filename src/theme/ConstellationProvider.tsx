@@ -8,7 +8,14 @@ import {
 } from '@mantine/core';
 import type { DatesProviderSettings } from '@mantine/dates';
 import { Notifications } from '@mantine/notifications';
-import { constellationTheme } from './theme';
+import {
+  DARK_BORDER_COLOR,
+  LIGHT_BODY_COLOR,
+  LIGHT_BORDER_COLOR,
+  LIGHT_DIMMED_COLOR,
+  LIGHT_TEXT_COLOR,
+  constellationTheme,
+} from './theme';
 import { getVariantTable, lightBackgrounds } from './variantTable';
 
 /**
@@ -19,17 +26,17 @@ import { getVariantTable, lightBackgrounds } from './variantTable';
  */
 export const constellationCssVariablesResolver: CSSVariablesResolver = (theme) => {
   const light: Record<string, string> = {
-    '--mantine-color-text': '#191c23',
-    '--mantine-color-body': '#ffffff',
-    '--mantine-color-default-border': '#e2e5eb',
-    '--mantine-color-dimmed': '#5b6271',
+    '--mantine-color-text': LIGHT_TEXT_COLOR,
+    '--mantine-color-body': LIGHT_BODY_COLOR,
+    '--mantine-color-default-border': LIGHT_BORDER_COLOR,
+    '--mantine-color-dimmed': LIGHT_DIMMED_COLOR,
     '--mantine-color-anchor': 'var(--mantine-color-constellation-7)',
     '--mantine-color-error': 'var(--mantine-color-red-8)',
   };
   const dark: Record<string, string> = {
     '--mantine-color-text': 'var(--mantine-color-dark-0)',
     '--mantine-color-body': 'var(--mantine-color-dark-7)',
-    '--mantine-color-default-border': '#353a45',
+    '--mantine-color-default-border': DARK_BORDER_COLOR,
     '--mantine-color-dimmed': 'var(--mantine-color-dark-2)',
     '--mantine-color-anchor': 'var(--mantine-color-constellation-3)',
     '--mantine-color-error': 'var(--mantine-color-red-3)',
@@ -56,8 +63,11 @@ export const constellationCssVariablesResolver: CSSVariablesResolver = (theme) =
     ] as const) {
       if (scheme === 'light' && name !== 'gray') continue;
       const [background, hover] = lightBackgrounds(name, tuple, scheme, theme);
-      target[`--mantine-color-${name}-light`] = background ?? '';
-      target[`--mantine-color-${name}-light-hover`] = hover ?? '';
+      if (background === undefined || hover === undefined) {
+        throw new Error(`The ${name} color has no light variant value for the ${scheme} scheme.`);
+      }
+      target[`--mantine-color-${name}-light`] = background;
+      target[`--mantine-color-${name}-light-hover`] = hover;
     }
   }
   return { variables: {}, light, dark };
