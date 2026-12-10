@@ -6,6 +6,7 @@ import '@mantine/notifications/styles.css';
 import '@mantine/spotlight/styles.css';
 import '@mantine/nprogress/styles.css';
 import 'mantine-datatable/styles.css';
+import '@techorionai/constellation-ui-kit/font.css';
 import '@techorionai/constellation-ui-kit/styles.css';
 import {
   Alert,
@@ -22,7 +23,7 @@ import {
 import { notifications } from '@mantine/notifications';
 import { DatesProvider } from '@mantine/dates';
 import { ModalsProvider } from '@mantine/modals';
-import { IconLayoutDashboard } from '@tabler/icons-react';
+import { IconInbox, IconTable, IconTicket, IconUsers } from '@tabler/icons-react';
 import { AppSpotlight } from './AppSpotlight';
 import { AuthApp } from './AuthApp';
 import { RecordPage } from './RecordPage';
@@ -37,10 +38,12 @@ import {
   EmptyState,
   ErrorBoundary,
   ICON_MD,
-  ICON_STROKE_SM,
+  ICON_STROKE,
   LoadingState,
   PageHeader,
+  PriorityLabel,
   ProblemAlert,
+  StatusDot,
   type Actor,
   type Problem,
 } from '@techorionai/constellation-ui-kit';
@@ -76,6 +79,8 @@ function TokenCheck() {
       ))}
       <TextInput label="Default input" />
       <TextInput label="Error input" error="Enter a value." />
+      <Select label="Error select" data={['Open', 'Closed']} error="Choose a value." />
+      <Select label="Plain select" data={['Open', 'Closed']} />
       <TextInput label="Focus input" />
       <TextInput label="Disabled input" disabled />
       <Checkbox label="Checked box" defaultChecked />
@@ -138,6 +143,22 @@ function FocusCheck() {
   );
 }
 
+/** Integration tests of theme v2: the new components next to the base ones. */
+function ComponentCheck() {
+  return (
+    <Stack mt="xl">
+      <Title order={2}>Component check</Title>
+      <Group>
+        <StatusDot color="constellation">Open</StatusDot>
+        <StatusDot color="orange">Pending</StatusDot>
+        <StatusDot color="green">Resolved</StatusDot>
+        <PriorityLabel level="urgent" label="Urgent" />
+        <PriorityLabel level="low" label="Low" />
+      </Group>
+    </Stack>
+  );
+}
+
 function HomePage() {
   const [retries, setRetries] = useState(0);
   return (
@@ -154,6 +175,7 @@ function HomePage() {
       <ConfirmAction label="Delete" message="Delete this item?" onConfirm={() => {}} danger />
       <FocusCheck />
       <ActorCheck />
+      <ComponentCheck />
       <TokenCheck />
     </>
   );
@@ -172,14 +194,43 @@ function Demo() {
             <AppLayout
               appName="Consumer app"
               withSpotlight
-              appIcon={
-                <IconLayoutDashboard size={ICON_MD} stroke={ICON_STROKE_SM} aria-hidden="true" />
-              }
               navItems={[
-                { label: 'Tickets', path: '#tickets' },
-                { label: 'Users', path: '#users' },
-                { label: 'Table', path: '/table' },
-                { label: 'Record', path: '/record' },
+                {
+                  label: 'Tickets',
+                  path: '#tickets',
+                  icon: <IconTicket size={ICON_MD} stroke={ICON_STROKE} aria-hidden="true" />,
+                  count: 142,
+                  countLabel: 'tickets',
+                },
+                {
+                  label: 'Users',
+                  path: '#users',
+                  icon: <IconUsers size={ICON_MD} stroke={ICON_STROKE} aria-hidden="true" />,
+                },
+                {
+                  label: 'Unassigned',
+                  path: '#unassigned',
+                  section: 'Views',
+                  icon: <IconInbox size={ICON_MD} stroke={ICON_STROKE} aria-hidden="true" />,
+                  count: 7,
+                  countLabel: 'tickets',
+                },
+                {
+                  label: 'SLA breached',
+                  path: '#breached',
+                  section: 'Views',
+                  icon: <IconInbox size={ICON_MD} stroke={ICON_STROKE} aria-hidden="true" />,
+                  count: 3,
+                  countColor: 'red',
+                  countLabel: 'tickets',
+                },
+                {
+                  label: 'Table',
+                  path: '/table',
+                  section: 'Pages',
+                  icon: <IconTable size={ICON_MD} stroke={ICON_STROKE} aria-hidden="true" />,
+                },
+                { label: 'Record', path: '/record', section: 'Pages' },
               ]}
             >
               <Code data-testid="spotlight-action">action: {action}</Code>

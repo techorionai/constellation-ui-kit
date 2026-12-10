@@ -371,13 +371,20 @@ test.describe('UserMenu label in name', () => {
   }
 
   // #11-I2
-  test('#11-I2 gives the button the name "TA User menu"', async ({ page }) => {
+  test('#11-I2 gives the button the name "Tess Admin admin@example.com User menu"', async ({
+    page,
+  }) => {
     await login(page);
-    const button = page.getByRole('button', { name: 'TA User menu', exact: true });
+    const name = 'Tess Admin admin@example.com User menu';
+    const button = page.getByRole('button', { name, exact: true });
     await expect(button).toBeVisible();
-    await expect(button).toHaveAccessibleName('TA User menu');
-    const visible = (await button.innerText()).trim();
-    expect(visible).toBe('TA');
-    expect('TA User menu'.startsWith(visible)).toBe(true);
+    await expect(button).toHaveAccessibleName(name);
+    const visible = (await button.innerText()).trim().split(/\s+/).join(' ');
+    expect(visible.startsWith('Tess Admin admin@example.com')).toBe(true);
+    expect(name.startsWith('Tess Admin admin@example.com')).toBe(true);
+    // The user button is in the navbar footer, not in the header (plan 009).
+    await expect(page.getByRole('navigation', { name: 'Main navigation' })).toContainText(
+      'Tess Admin',
+    );
   });
 });

@@ -196,6 +196,8 @@ try {
     'package/dist/index.js',
     'package/dist/index.d.ts',
     'package/dist/styles.css',
+    // I1: the font entry. It is a separate CSS file, so the kit JavaScript has no CSS import.
+    'package/dist/font.css',
     'package/dist/color-scheme.js',
     'package/dist/vite.js',
     'package/dist/vite.d.ts',
@@ -208,6 +210,19 @@ try {
   const indexJs = capture('tar', ['-xzOf', basename(tarball), 'package/dist/index.js'], {
     cwd: packDir,
   });
+  const fontCss = capture('tar', ['-xzOf', basename(tarball), 'package/dist/font.css'], {
+    cwd: packDir,
+  });
+  if (!/@import\s+['"]@fontsource-variable\/inter['"]/.test(fontCss)) {
+    fail('I1: dist/font.css has no bare import of @fontsource-variable/inter');
+  }
+  if (/@import\s+url\(\s*['"]?data:/.test(fontCss) || fontCss.includes('data:font')) {
+    fail('I1: dist/font.css has a data: URL');
+  }
+  for (const file of listing.filter((name) => /^package\/dist\/.*\.js$/.test(name))) {
+    const code = capture('tar', ['-xzOf', basename(tarball), file], { cwd: packDir });
+    if (/\.css['"]/.test(code)) fail(`I1: ${file} has a CSS import`);
+  }
   if (/from\s+['"]https?:/.test(indexJs) || /import\s*\(\s*['"]https?:/.test(indexJs)) {
     fail('dist/index.js imports a URL');
   }
@@ -273,6 +288,23 @@ try {
   runNpm(['install', '--no-save', tarball], { cwd: app });
   nodeBin(app, 'typescript/bin/tsc', ['--noEmit'], { cwd: app });
   nodeBin(app, 'vite/bin/vite.js', ['build'], { cwd: app });
+  // I1: the build output has the font files as separate files, not data: URLs.
+  const builtAssets = readdirSync(join(app, 'dist', 'assets'));
+  if (!builtAssets.some((name) => /inter.*\.woff2$/i.test(name))) {
+    fail('I1: the build output has no Inter font file');
+  }
+  for (const name of builtAssets.filter((item) => item.endsWith('.css'))) {
+    if (
+      /url\(\s*['"]?data:(font|application\/(font|x-font))/.test(
+        readFileSync(join(app, 'dist', 'assets', name), 'utf8'),
+      )
+    ) {
+      fail(`I1: ${name} has a font as a data: URL`);
+    }
+  }
+  // I10: the installed kit loads in Vitest with the default configuration.
+  console.log('== I10: Vitest in the consumer app');
+  nodeBin(app, 'vitest/vitest.mjs', ['run'], { cwd: app });
   const statusAfter = capture(
     'git',
     ['status', '--porcelain', '--untracked-files=all', 'testdata/'],

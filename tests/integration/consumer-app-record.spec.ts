@@ -48,7 +48,7 @@ test.describe('record page', () => {
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
     await expect(aside).toBeInViewport();
     const box = (await aside.boundingBox())!;
-    expect(box.y).toBeGreaterThanOrEqual(48);
+    expect(box.y).toBeGreaterThanOrEqual(52);
     expect(box.y).toBeLessThan(120);
   });
 
