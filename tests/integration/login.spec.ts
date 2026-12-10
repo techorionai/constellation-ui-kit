@@ -386,7 +386,7 @@ test.describe('UserMenu label in name', () => {
       const walk = (node: Node) => {
         if (node instanceof Element) {
           if (node.getAttribute('aria-hidden') === 'true') return;
-          if (node.className.toString().includes('VisuallyHidden')) return;
+          if (node.classList.contains('constellation-sr-only')) return;
         }
         if (node.nodeType === Node.TEXT_NODE) parts.push(node.textContent ?? '');
         node.childNodes.forEach(walk);
