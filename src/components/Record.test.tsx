@@ -23,21 +23,36 @@ function withBelowMd<T>(run: () => T): T {
 
 describe('PageHeader', () => {
   // #15-U1
-  it('#15-U1 shows the breadcrumb before the title and the badges next to it', () => {
+  it('#15-U1 shows the breadcrumb before the title and the badges after it', () => {
     renderWithProviders(
       <PageHeader title="#1 Title" breadcrumbs={<a href="/">Records</a>} badges={<b>Open</b>} />,
     );
     const nav = screen.getByRole('navigation', { name: 'Breadcrumb' });
     const heading = screen.getByRole('heading', { level: 1 });
     expect(nav.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(heading.parentElement).toContainElement(screen.getByText('Open'));
+    expect(heading.compareDocumentPosition(screen.getByText('Open'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
+  // U31
+  it('U31 puts the h1 and the actions in one row and the badges in a row after it', () => {
+    renderWithProviders(
+      <PageHeader title="T" badges={<b>Open</b>} actions={<button type="button">Act</button>} />,
+    );
+    const titleRow = screen.getByRole('heading', { level: 1 }).parentElement!;
+    expect(titleRow).toContainElement(screen.getByRole('button', { name: 'Act' }));
+    const tagRow = screen.getByText('Open').parentElement!;
+    expect(titleRow).not.toContainElement(tagRow);
+    expect(titleRow.compareDocumentPosition(tagRow)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   // #15-U1
   it('#15-U1 keeps the old output with no new props', () => {
     const { container } = renderWithProviders(<PageHeader title="T" description="D" />);
     expect(screen.queryByRole('navigation')).toBeNull();
-    expect(container.querySelector('h1')!.parentElement!.children).toHaveLength(2);
+    expect(container.querySelector('h1')!.parentElement!.children).toHaveLength(1);
+    expect(screen.getByText('D')).toBeInTheDocument();
   });
 });
 

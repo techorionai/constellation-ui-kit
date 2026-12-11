@@ -10,7 +10,7 @@ Each GitHub release has two files:
 Use the tarball URL as the version of the package in `package.json`:
 
 ```json
-"@techorionai/constellation-ui-kit": "https://github.com/techorionai/constellation-ui-kit/releases/download/v0.7.0/techorionai-constellation-ui-kit-0.7.0.tgz"
+"@techorionai/constellation-ui-kit": "https://github.com/techorionai/constellation-ui-kit/releases/download/v0.8.0/techorionai-constellation-ui-kit-0.8.0.tgz"
 ```
 
 A public GitHub release needs no account, no token, and no registry login.
@@ -101,6 +101,15 @@ import '@techorionai/constellation-ui-kit/styles.css';
 
 If you use TypeScript, add `/// <reference types="vite/client" />` to a `.d.ts` file. Then TypeScript accepts the style imports.
 
+## Upgrade from v0.7.0
+
+1. Change the tarball URL to `v0.8.0`.
+2. No API break. `InlineSelect` has the new variant `property`, the new prop `display` for the `badge` variant, the new props `searchable` and `searchPlaceholder`, and the new option field `priorityLevel`. `InlineSelectVariant`, `InlineSelectDisplay`, and `UserMenuProps` are exported.
+3. `PropertyList`: the label now aligns with the first line of the value, not with its center. A value with 2 lines or more has its label at the top.
+4. `PageHeader`: the `badges` are now on a row of their own below the title, and the `actions` stay on the title row. The error text of a failed badge is a line below all badges, in the flow of the page. Tests that look for the badges next to the `h1` must look in the next row.
+5. `TimerProgress`: the label and the text are on one row, and the text has the color of the timer state. In dark, the bar has the shade 3 of the color.
+6. The dropdown of `InlineSelect` has the raised surface and a control border. The option list scrolls at 220px.
+
 ## Upgrade from v0.6.0
 
 1. Change the tarball URL to `v0.7.0`.
@@ -114,7 +123,7 @@ If you use TypeScript, add `/// <reference types="vite/client" />` to a `.d.ts` 
 
 ## Upgrade from v0.5.0
 
-1. Change the tarball URL to `v0.6.0`, or to `v0.7.0` and then do the steps of "Upgrade from v0.6.0".
+1. Change the tarball URL to `v0.6.0`, or to `v0.8.0` and then do the steps of "Upgrade from v0.6.0" and "Upgrade from v0.7.0".
 2. No breaking change. All new parts are additive. Application code and tests need no change.
 3. New parts: `RecordDetailLayout`, `InlineSelect`, `InlineText`, `PersonLabel`, `TimerProgress`, `DurationInput`, `notifySuccess`, `notifyUndo`, `notifyError`, `timerState`, `formatDurationLong`, `splitMinutes`, `formatListRange`, and `APP_HEADER_HEIGHT`. `PageHeader` has the new props `breadcrumbs` and `badges`. See [components.md](components.md).
 4. `AppLayout` sets the CSS variable `--constellation-header-height` on its root element.

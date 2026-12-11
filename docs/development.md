@@ -54,6 +54,8 @@ The playground renders mockups with the real theme, so the design phase of an is
 
 A mockup file has a default export, a React component. It imports the kit by its package name (`@techorionai/constellation-ui-kit`, and `@techorionai/constellation-ui-kit/testing` for `TestAuthProvider`). It can import React, Mantine, and Tabler icons. The playground uses one copy of each package. It copies the provider tree and the CSS import order of the consumer app (`font.css`, the Mantine styles, and the kit styles). The pages need no router. `playground:shots` starts the playground and uses Chromium of Playwright. For each page it writes `<page>-1280-light.png`, `<page>-1280-dark.png`, `<page>-375-light.png`, and `<page>-375-dark.png` (full page), and the same names with `-viewport` (first screen). The playground is not in the package files.
 
+The repository has the example `playground/examples/record.tsx`. It is a record detail page with the v2 read views of `InlineSelect` (`display="dot"`, `display="priority"`, and `variant="property"`). Show it with `MOCKUP_DIR=<kit>/playground/examples npm run playground`, then open `/record`. A unit test renders it, so it stays valid. A design phase can copy it as the base of a new mockup.
+
 ## Testing entry
 
 The entry `@techorionai/constellation-ui-kit/testing` is for the unit tests of an application. The source is `src/testing/index.tsx`. The build writes `dist/testing.js` and `dist/testing.d.ts` from `src/testing.ts`. Testing Library is external in the build.

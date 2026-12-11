@@ -5,6 +5,7 @@ import {
   Breadcrumbs,
   Button,
   Divider,
+  Paper,
   Skeleton,
   Stack,
   Text,
@@ -23,6 +24,7 @@ import {
   PersonAvatar,
   PersonLabel,
   ProblemAlert,
+  PropertyList,
   RecordDetailLayout,
   TimerProgress,
   timerState,
@@ -44,21 +46,28 @@ const STATUS: InlineSelectOption[] = [
   { value: 'resolved', label: 'Resolved', color: 'green' },
 ];
 const PRIORITY: InlineSelectOption[] = [
-  { value: 'low', label: 'Low', color: 'gray' },
-  { value: 'normal', label: 'Normal', color: 'gray' },
-  { value: 'high', label: 'High', color: 'orange' },
-  { value: 'urgent', label: 'Urgent', color: 'red' },
+  { value: 'low', label: 'Low', priorityLevel: 'low' },
+  { value: 'normal', label: 'Normal', priorityLevel: 'normal' },
+  { value: 'high', label: 'High', priorityLevel: 'high' },
+  { value: 'urgent', label: 'Urgent', priorityLevel: 'urgent' },
 ];
 const TEAMS: InlineSelectOption[] = [
   { value: 'support', label: 'Support' },
   { value: 'billing', label: 'Billing' },
 ];
+// 30 synthetic people, so that the dropdown of the assignee scrolls (I10).
 const PEOPLE: InlineSelectOption[] = [
   { value: 'ada', label: 'Ada Lovelace' },
   { value: 'grace', label: 'Grace Hopper' },
+  ...Array.from({ length: 28 }, (_, index) => ({
+    value: `agent-${index + 1}`,
+    label: `Agent ${String(index + 1).padStart(2, '0')}`,
+  })),
 ];
 const ME = 'grace';
-const SAVE_FAILED = 'The change was not saved. Try again.';
+const STATUS_FAILED = 'The status was not changed. Try again.';
+const PRIORITY_FAILED = 'The priority was not changed. The server did not answer. Try again.';
+const PROPERTY_FAILED = 'Not changed. Try again.';
 const SAVE_MS = 500;
 
 // A fixed time, so that the activity, the timers, and the created and changed text agree.
@@ -109,7 +118,12 @@ interface SavedField<T> {
 }
 
 /** A value that saves in memory after 500 ms and shows "Undo". `failOn` makes the save fail. */
-function useSavedField<T>(initial: T, failOn?: T): SavedField<T> {
+function useSavedField<T>(
+  initial: T,
+  failText: string,
+  failOn?: T,
+  failAlways = false,
+): SavedField<T> {
   const [value, setValue] = useState(initial);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | undefined>();
@@ -123,8 +137,8 @@ function useSavedField<T>(initial: T, failOn?: T): SavedField<T> {
       setError(undefined);
       await wait();
       setPending(false);
-      if (failOn !== undefined && next === failOn) {
-        setError(SAVE_FAILED);
+      if (failAlways || (failOn !== undefined && next === failOn)) {
+        setError(failText);
         return;
       }
       setValue(next);
@@ -209,10 +223,13 @@ export function RecordPage() {
 }
 
 function ReadyRecord({ canEdit }: { canEdit: boolean }) {
-  const status = useSavedField('open');
-  const priority = useSavedField('normal', 'urgent');
-  const team = useSavedField<string | null>('support');
-  const assignee = useSavedField<string | null>('ada');
+  // Test switches: `failStatus=1` makes each status save fail. Selecting "Urgent" fails the
+  // priority save.
+  const failStatus = new URLSearchParams(window.location.search).get('failStatus') === '1';
+  const status = useSavedField('open', STATUS_FAILED, undefined, failStatus);
+  const priority = useSavedField('normal', PRIORITY_FAILED, 'urgent');
+  const team = useSavedField<string | null>('support', PROPERTY_FAILED);
+  const assignee = useSavedField<string | null>('ada', PROPERTY_FAILED);
   const [description, setDescription] = useState(
     'The printer on floor 2 does not print. The error light is on.',
   );
@@ -245,11 +262,27 @@ function ReadyRecord({ canEdit }: { canEdit: boolean }) {
 
   const first = timerState({ dueAt: NOW + 20 * MINUTE, totalMs: 8 * HOUR, now: NOW });
   const resolution = timerState({ dueAt: NOW - 2 * HOUR, totalMs: 24 * HOUR, now: NOW });
-  const person = (value: string) => <PersonLabel id={value} name={labelOf(PEOPLE, value)} />;
 
   return (
     <RecordDetailLayout
       sideLabel="Record details"
+      sideBelow="tabs"
+      mainLabel="Conversation"
+      mobileSummary={
+        <Paper component="section" withBorder p="md" mb="md" aria-label="Summary">
+          <Stack gap="md">
+            <PropertyList
+              items={[
+                { label: 'Assignee', value: labelOf(PEOPLE, assignee.value) },
+                { label: 'Team', value: labelOf(TEAMS, team.value) },
+              ]}
+            />
+            <Divider />
+            <TimerProgress label="First response" state={first} />
+            <TimerProgress label="Resolution" state={resolution} />
+          </Stack>
+        </Paper>
+      }
       header={
         <PageHeader
           title="#1042 Printer is offline"
@@ -258,6 +291,7 @@ function ReadyRecord({ canEdit }: { canEdit: boolean }) {
             <>
               <InlineSelect
                 variant="badge"
+                display="dot"
                 label="Status"
                 value={status.value}
                 data={STATUS}
@@ -270,6 +304,7 @@ function ReadyRecord({ canEdit }: { canEdit: boolean }) {
               />
               <InlineSelect
                 variant="badge"
+                display="priority"
                 label="Priority"
                 value={priority.value}
                 data={PRIORITY}
@@ -313,6 +348,34 @@ function ReadyRecord({ canEdit }: { canEdit: boolean }) {
           />
           <Stack gap="sm">
             <Title order={2} size="h4">
+              Service level
+            </Title>
+            {canEdit ? (
+              <DurationInput
+                label="Response target"
+                value={draft}
+                min={1}
+                max={525600}
+                pending={targetPending}
+                error={targetError}
+                onChange={setDraft}
+                onValidityChange={setTargetValid}
+                onBlur={() => void commitTarget()}
+                onUnitChange={(minutes) => void commitTarget(minutes, true)}
+              />
+            ) : (
+              <PropertyList
+                items={[
+                  {
+                    label: 'Response target',
+                    value: target === null ? 'No target' : formatDurationLong(target * MINUTE),
+                  },
+                ]}
+              />
+            )}
+          </Stack>
+          <Stack gap="sm">
+            <Title order={2} size="h4">
               Activity
             </Title>
             {ACTIVITY.map((item) => (
@@ -349,53 +412,56 @@ function ReadyRecord({ canEdit }: { canEdit: boolean }) {
       }
       side={
         <Stack gap="md">
-          <InlineSelect
-            label="Team"
-            value={team.value}
-            data={TEAMS}
-            canEdit={canEdit}
-            pending={team.pending}
-            error={team.error}
-            emptyText="No team"
-            onChange={(next) => team.change(next, 'Team changed', `Now ${labelOf(TEAMS, next)}.`)}
+          <PropertyList
+            items={[
+              {
+                label: 'Assignee',
+                value: (
+                  <InlineSelect
+                    variant="property"
+                    label="Assignee"
+                    value={assignee.value}
+                    data={PEOPLE}
+                    canEdit={canEdit}
+                    pending={assignee.pending}
+                    error={assignee.error}
+                    emptyText="Unassigned"
+                    searchable
+                    searchPlaceholder="Search people"
+                    clearable
+                    renderLeft={(value) => <PersonAvatar name={labelOf(PEOPLE, value)} size="sm" />}
+                    onChange={(next) =>
+                      assignee.change(next, 'Assignee changed', `Now ${labelOf(PEOPLE, next)}.`)
+                    }
+                  />
+                ),
+              },
+              {
+                label: 'Team',
+                value: (
+                  <InlineSelect
+                    variant="property"
+                    label="Team"
+                    value={team.value}
+                    data={TEAMS}
+                    canEdit={canEdit}
+                    pending={team.pending}
+                    error={team.error}
+                    emptyText="No team"
+                    onChange={(next) =>
+                      team.change(next, 'Team changed', `Now ${labelOf(TEAMS, next)}.`)
+                    }
+                  />
+                ),
+              },
+            ]}
           />
-          <InlineSelect
-            label="Assignee"
-            value={assignee.value}
-            data={PEOPLE}
-            canEdit={canEdit}
-            pending={assignee.pending}
-            error={assignee.error}
-            emptyText="Unassigned"
-            renderValue={person}
-            renderLeft={(value) => <PersonAvatar name={labelOf(PEOPLE, value)} size="sm" />}
-            onChange={(next) =>
-              assignee.change(next, 'Assignee changed', `Now ${labelOf(PEOPLE, next)}.`)
-            }
-          />
-          <TimerProgress label="First response" state={first} />
-          <TimerProgress label="Resolution" state={resolution} />
-          {canEdit ? (
-            <DurationInput
-              label="Response target"
-              value={draft}
-              min={1}
-              max={525600}
-              pending={targetPending}
-              error={targetError}
-              onChange={setDraft}
-              onValidityChange={setTargetValid}
-              onBlur={() => void commitTarget()}
-              onUnitChange={(minutes) => void commitTarget(minutes, true)}
-            />
-          ) : (
-            <div>
-              <Text size="sm" c="dimmed">
-                Response target
-              </Text>
-              <Text>{target === null ? 'No target' : formatDurationLong(target * MINUTE)}</Text>
-            </div>
-          )}
+          <Divider />
+          <Stack gap="sm">
+            <Text className="constellation-overline">SLA</Text>
+            <TimerProgress label="First response" state={first} />
+            <TimerProgress label="Resolution" state={resolution} />
+          </Stack>
           <Divider />
           <Text size="xs" c="dimmed">
             Created 3 Dec 2026, 10:42. Changed 8 Dec 2026, 09:15.

@@ -105,21 +105,6 @@
   cursor: progress;
 }
 
-/* The error text of a badge field does not change the height of the badge in the header. */
-.badgeField {
-  position: relative;
-  display: inline-block;
-}
-
-.badgeError {
-  position: absolute;
-  top: 100%;
-  inset-inline-start: 0;
-  width: max-content;
-  max-width: 16rem;
-  margin-top: calc(0.125rem * var(--mantine-scale));
-}
-
 /*
  * Plan 009 decisions UD29 and UD33: the label column is 80 px or more, as wide as the longest
  * label, and 120 px or less. A value wraps and breaks at any character.
@@ -127,7 +112,7 @@
 .propertyList {
   display: grid;
   grid-template-columns: minmax(80px, max-content) minmax(0, 1fr);
-  align-items: center;
+  align-items: start;
   column-gap: 12px;
   row-gap: 10px;
   margin: 0;
@@ -139,13 +124,18 @@
 
 .propertyList dt {
   max-width: 120px;
+  padding-top: 4px;
   font-size: var(--mantine-font-size-xs);
   line-height: 1.4;
   color: var(--mantine-color-dimmed);
 }
 
 .propertyList dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   min-width: 0;
+  min-height: 24px;
   margin: 0;
   font-size: var(--mantine-font-size-sm);
   overflow-wrap: anywhere;
@@ -172,4 +162,339 @@
   flex: 1;
   min-width: 0;
   text-align: start;
+}
+
+.propertyList dd > div {
+  width: 100%;
+  min-width: 0;
+}
+
+/* The title row has the h1 and the actions. The tags are on a row of their own below it (UD17). */
+.tagRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--mantine-spacing-sm);
+  margin-top: 4px;
+}
+
+/* The button around a header tag. It has no own box: the tag inside gives the shape. */
+.tagButton {
+  display: inline-flex;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  border-radius: var(--mantine-radius-sm);
+  cursor: pointer;
+}
+
+.tagButton[aria-busy='true'] {
+  cursor: progress;
+}
+
+.tagButton [data-variant='dot'] {
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+
+.tagButton [data-position='right'] {
+  margin-inline-start: 2px;
+  color: var(--mantine-color-dimmed);
+}
+
+/* A tag with the same box as StatusDot. */
+.tagBox {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--constellation-control-border-soft);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--constellation-surface);
+  color: var(--mantine-color-text);
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+
+.tagBox[data-size='sm'] {
+  height: 20px;
+  padding: 0 8px;
+}
+
+.tagBox > svg {
+  flex-shrink: 0;
+  color: var(--mantine-color-dimmed);
+}
+
+.tagButton:hover [data-variant='dot'],
+.tagButton:hover .tagBox,
+.tagButton[aria-expanded='true'] [data-variant='dot'],
+.tagButton[aria-expanded='true'] .tagBox {
+  border-color: var(--constellation-border-control);
+  background: var(--constellation-surface-raised);
+}
+
+/* A failed tag has the error border. Hover and open keep it. */
+.tagField[data-error] [data-variant='dot'],
+.tagField[data-error] .tagBox,
+.tagField[data-error] .tagButton:hover [data-variant='dot'],
+.tagField[data-error] .tagButton:hover .tagBox,
+.tagField[data-error] .tagButton[aria-expanded='true'] [data-variant='dot'],
+.tagField[data-error] .tagButton[aria-expanded='true'] .tagBox {
+  border-color: var(--mantine-color-error);
+}
+
+/* A read-only header tag has no border, no background, and no start padding (UD2). */
+.tagRead [data-variant='dot'],
+.tagRead .tagBox {
+  border-color: transparent;
+  background: transparent;
+  padding-inline-start: 0;
+}
+
+/*
+ * The error text of a tag. In the tag row it is a line of its own below all tags. The field of a
+ * failed tag has `display: contents`, so the text is an item of the tag row (UD24).
+ */
+.tagField {
+  display: inline-block;
+}
+
+.tagError {
+  display: block;
+  max-width: 16rem;
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+.tagRow .tagField[data-error] {
+  display: contents;
+}
+
+.tagRow .tagError {
+  order: 1;
+  flex-basis: 100%;
+  max-width: none;
+  margin-top: 0;
+}
+
+/* The property variant: an unstyled button with the value and a chevron (UD7). */
+.prop {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% + 12px);
+  min-height: 24px;
+  margin: -2px -6px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--mantine-radius-sm);
+  background: none;
+  color: var(--mantine-color-text);
+  font: inherit;
+  font-size: var(--mantine-font-size-sm);
+  line-height: 20px;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.prop[aria-busy='true'] {
+  cursor: progress;
+}
+
+.propText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.propText[data-empty] {
+  color: var(--mantine-color-dimmed);
+}
+
+.chev {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--mantine-color-dimmed);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.prop:hover,
+.prop[aria-expanded='true'] {
+  background: var(--constellation-surface-raised);
+}
+
+.prop:hover .chev,
+.prop:focus-visible .chev,
+.prop[aria-expanded='true'] .chev,
+.prop[aria-busy='true'] .chev {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .chev {
+    opacity: 1;
+  }
+}
+
+.propRow {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.propRow > :first-child:not(:last-child) {
+  margin-inline-end: 6px;
+}
+
+.propRow .prop {
+  flex: 0 1 auto;
+  max-width: none;
+  min-width: 0;
+}
+
+.propRead {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  font-size: var(--mantine-font-size-sm);
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.propError {
+  display: block;
+  margin-top: 4px;
+}
+
+/* The empty avatar of a null value: a dashed ring with a person icon. */
+.emptyAvatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px dashed var(--constellation-border-control);
+  border-radius: 50%;
+  color: var(--mantine-color-dimmed);
+}
+
+/* The options and the dropdown. The listbox itself scrolls (UD13). */
+.options {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.optionMain {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.check {
+  flex-shrink: 0;
+  color: var(--mantine-color-text);
+}
+
+.dotOption {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dotBox {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.dropdown {
+  border: 1px solid var(--constellation-border-control);
+  background: var(--constellation-surface-raised);
+}
+
+.dropdown [role='option']:hover,
+.dropdown [role='option'][data-combobox-selected] {
+  background: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-5));
+}
+
+.dropdown input[type='search'],
+.dropdown input {
+  background: transparent;
+}
+
+/* The search row of the property dropdown: flat on the raised surface, with a divider below it (R15).
+   The input has the `unstyled` variant, so the global input rules do not set a background or a border. */
+.search {
+  /* The row spans the full inner width of the dropdown, as the Mantine search does. */
+  width: calc(100% + var(--combobox-padding) * 2);
+  min-height: 36px;
+  margin-inline: calc(var(--combobox-padding) * -1);
+  padding: 0 var(--mantine-spacing-sm);
+  border: 0;
+  border-bottom: 1px solid var(--constellation-border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--mantine-color-text);
+}
+
+/* The rule has a higher specificity than the global focus rule of `constellation-border-control`
+   (`:root .constellation-border-control:not(...):is(:focus, :focus-within)`), so the ring is inside
+   the dropdown (R15). */
+:root .dropdown .search.search:is(:focus, :focus-within) {
+  outline: 2px solid
+    light-dark(var(--mantine-color-constellation-7), var(--mantine-color-constellation-4));
+  outline-offset: -2px;
+}
+
+/* The save loader: a full ring in the 14 px box of the chevron (UD25). */
+.loaderBox {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+}
+
+.loaderBox > *::after {
+  border-width: 1.5px;
+  border-color: var(--mantine-color-text) var(--mantine-color-text)
+    var(--constellation-border-control) var(--constellation-border-control);
+}
+
+/* TimerProgress: the label and the text are on one row. */
+.timerRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
 }

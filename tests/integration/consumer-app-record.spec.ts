@@ -6,11 +6,16 @@ import { setScheme } from './scheme';
 
 const statusButton = (page: Page, value: string) =>
   page.getByRole('button', { name: `Status: ${value}. Change status` });
+const PRIORITY_ERROR = 'The priority was not changed. The server did not answer. Try again.';
+const STATUS_ERROR = 'The status was not changed. Try again.';
 const amount = (page: Page) => page.getByRole('textbox', { name: 'Response target, amount' });
 const unit = (page: Page) => page.getByRole('combobox', { name: 'Response target, unit' });
 
-async function axeViolations(page: Page) {
-  const results = await new AxeBuilder({ page }).analyze();
+async function axeViolations(page: Page, options: { dropdownOpen?: boolean } = {}) {
+  // An open dropdown is in a portal outside the landmarks, so the rule "region" does not apply.
+  const builder = new AxeBuilder({ page });
+  if (options.dropdownOpen) builder.disableRules(['region']);
+  const results = await builder.analyze();
   return results.violations.map((violation) => `${violation.id}: ${violation.help}`);
 }
 
@@ -53,17 +58,25 @@ test.describe('record page', () => {
   });
 
   // E3
-  test('E3 puts the side panel after the main column at 375px, with no horizontal scroll', async ({
+  test('E3 shows the summary card above the main column at 375px, with the side panel in a tab', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto('/record');
-    const aside = page.getByRole('complementary', { name: 'Record details' });
+    const summary = page.getByRole('region', { name: 'Summary' });
     const description = page.getByText('The printer on floor 2 does not print.');
-    await expect(aside).toBeAttached();
-    const asideBox = (await aside.boundingBox())!;
+    await expect(summary).toBeVisible();
+    await expect(summary).toBeInViewport();
+    await expect(summary).toContainText('Assignee');
+    await expect(summary).toContainText('Team');
+    await expect(summary).toContainText('First response');
+    const summaryBox = (await summary.boundingBox())!;
     const mainBox = (await description.boundingBox())!;
-    expect(asideBox.y).toBeGreaterThan(mainBox.y);
+    expect(summaryBox.y + summaryBox.height).toBeLessThanOrEqual(mainBox.y);
+    const aside = page.getByRole('complementary', { name: 'Record details' });
+    await expect(aside).toBeHidden();
+    await page.getByRole('tab', { name: 'Record details' }).click();
+    await expect(aside).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
@@ -86,10 +99,10 @@ test.describe('record page', () => {
     await page.keyboard.press('Enter');
     await expect(statusButton(page, 'Pending')).toBeVisible();
 
-    // Team select.
-    const team = page.getByRole('combobox', { name: 'Team' });
+    // Team property field (I3).
+    const team = page.getByRole('combobox', { name: /^Team:/ });
     await team.focus();
-    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
     const billing = page.getByRole('option', { name: 'Billing' });
     await expect(billing).toBeVisible();
     for (let step = 0; step < 4; step += 1) {
@@ -97,7 +110,8 @@ test.describe('record page', () => {
       await page.keyboard.press('ArrowDown');
     }
     await page.keyboard.press('Enter');
-    await expect(team).toHaveValue('Billing');
+    await expect(team).toContainText('Billing');
+    await expect(team).toBeFocused();
 
     // Description: Edit, type, Tab to Save, Enter.
     const edit = page.getByRole('button', { name: 'Edit description' });
@@ -161,18 +175,17 @@ test.describe('record page', () => {
   });
 
   // E9
-  test('E9 shows the error below the badge when the save fails', async ({ page }) => {
+  test('E9 shows the error below the badges when the save fails', async ({ page }) => {
     await page.goto('/record');
     await page.getByRole('button', { name: 'Priority: Normal. Change priority' }).click();
     await page.getByRole('option', { name: 'Urgent' }).click();
-    const text = page.getByText('The change was not saved. Try again.');
+    const text = page.getByText(PRIORITY_ERROR);
     await expect(text).toBeVisible();
     const button = page.getByRole('button', { name: 'Priority: Normal. Change priority' });
     await expect(button).toBeVisible();
     const buttonBox = (await button.boundingBox())!;
     const textBox = (await text.boundingBox())!;
     expect(textBox.y).toBeGreaterThanOrEqual(buttonBox.y + buttonBox.height - 2);
-    expect(Math.abs(textBox.x - buttonBox.x)).toBeLessThan(40);
   });
 
   // E10
@@ -286,11 +299,243 @@ test.describe('record page', () => {
     const before = (await priority.boundingBox())!;
     await priority.click();
     await page.getByRole('option', { name: 'Urgent' }).click();
-    await expect(page.getByText('The change was not saved. Try again.')).toBeVisible();
+    await expect(page.getByText(PRIORITY_ERROR)).toBeVisible();
     const after = (await priority.boundingBox())!;
     expect(Math.abs(after.y - before.y)).toBeLessThan(1);
     const title = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
     const action = (await page.getByRole('button', { name: 'Assign to me' }).boundingBox())!;
     expect(Math.abs(action.y + action.height / 2 - (title.y + title.height / 2))).toBeLessThan(12);
+  });
+});
+
+// Integration tests I2 to I10 of issue #19 (plan 010).
+test.describe('record page v2 read views', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+  const team = (page: Page) => page.getByRole('combobox', { name: /^Team:/ });
+
+  // I2
+  test('I2 selects a new status with the dot view and shows the Undo notification', async ({
+    page,
+  }) => {
+    await page.goto('/record');
+    await expect(statusButton(page, 'Open').locator('[data-variant="dot"]')).toBeVisible();
+    await statusButton(page, 'Open').click();
+    await page.getByRole('option', { name: 'Resolved' }).click();
+    const resolved = statusButton(page, 'Resolved');
+    await expect(resolved.locator('[data-variant="dot"]')).toBeVisible();
+    await expect(page.getByText('Status changed')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
+  });
+
+  // I3
+  test('I3 selects a team with the keyboard only and returns the focus', async ({ page }) => {
+    await page.goto('/record');
+    await team(page).focus();
+    await page.keyboard.press(' ');
+    await expect(page.getByRole('option', { name: 'Billing' })).toBeVisible();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(team(page)).toContainText('Billing');
+    await expect(team(page)).toBeFocused();
+  });
+
+  for (const scheme of ['light', 'dark'] as const) {
+    // I4, I7, I10 (axe)
+    test(`I4 and I7 have no axe violation with the dropdowns open in the ${scheme} scheme`, async ({
+      page,
+    }) => {
+      await setScheme(page, scheme);
+      await page.goto('/record');
+      const results = await new AxeBuilder({ page })
+        .withRules(['label-content-name-mismatch'])
+        .analyze();
+      expect(results.violations).toEqual([]);
+      await statusButton(page, 'Open').click();
+      await expect(page.getByRole('option', { name: 'Pending' })).toBeVisible();
+      expect(await axeViolations(page, { dropdownOpen: true })).toEqual([]);
+      await page.keyboard.press('Escape');
+      await page.getByRole('combobox', { name: /^Assignee:/ }).click();
+      await expect(page.getByRole('textbox', { name: 'Search assignee' })).toBeVisible();
+      expect(await axeViolations(page, { dropdownOpen: true })).toEqual([]);
+    });
+  }
+
+  // I5
+  test('I5 shows the chevron of a property view on hover only', async ({ page }) => {
+    await page.goto('/record');
+    const chevron = team(page).locator('[class*="_chev_"]');
+    await page.mouse.move(5, 400);
+    await expect(chevron).toHaveCSS('opacity', '0');
+    await team(page).hover();
+    await expect(chevron).toHaveCSS('opacity', '1');
+  });
+
+  // I6
+  test('I6 aligns the label with the first line of a value of 2 lines', async ({ page }) => {
+    await page.goto('/record');
+    await team(page).evaluate((element) => {
+      const text = element.querySelector('[class*="propText"]')!;
+      text.textContent = 'A team name that is long enough to wrap in the side panel of the record';
+    });
+    const box = (await team(page).boundingBox())!;
+    expect(box.height).toBeGreaterThan(30);
+    const label = page.locator('dt', { hasText: 'Team' });
+    const labelBox = (await label.boundingBox())!;
+    expect(Math.abs(labelBox.y - box.y)).toBeLessThanOrEqual(4);
+  });
+
+  // I8
+  test('I8 shows the chevron of a property view on a touch screen with no hover', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: 375, height: 812 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    const page = await context.newPage();
+    const client = await context.newCDPSession(page);
+    await client.send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'hover', value: 'none' }],
+    });
+    await page.goto('/record');
+    expect(await page.evaluate(() => window.matchMedia('(hover: none)').matches)).toBe(true);
+    // Below md the side panel is in a tab.
+    await page.getByRole('tab', { name: 'Record details' }).click();
+    await expect(team(page).locator('[class*="_chev_"]')).toHaveCSS('opacity', '1');
+    await context.close();
+  });
+
+  // U4 (computed style)
+  test('U4 removes the border of the dot tag with no canEdit', async ({ page }) => {
+    await page.goto('/record?readonly=1');
+    const tag = page.locator('[data-variant="dot"]').first();
+    await expect(tag).toBeVisible();
+    await expect(tag).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+    await expect(page.getByRole('button', { name: /^Status:/ })).toHaveCount(0);
+  });
+
+  // U28 (computed style)
+  test('U28 puts the error text after the tags and in the error color', async ({ page }) => {
+    await page.goto('/record?failStatus=1');
+    await statusButton(page, 'Open').click();
+    await page.getByRole('option', { name: 'Pending' }).click();
+    const text = page.getByText(STATUS_ERROR);
+    await expect(text).toBeVisible();
+    await expect(text).toHaveCSS('order', '1');
+    await expect(text).toHaveCSS('flex-basis', '100%');
+    await expect(text.locator('xpath=..')).toHaveCSS('display', 'contents');
+    const errorColor = await page.evaluate(() => {
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--mantine-color-error)';
+      document.body.append(probe);
+      const color = getComputedStyle(probe).color;
+      probe.remove();
+      return color;
+    });
+    await expect(text).toHaveCSS('color', errorColor);
+  });
+
+  // U32 and R15 (computed style)
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`U32 gives the dropdown the raised surface and a flat search row in the ${scheme} scheme`, async ({
+      page,
+    }) => {
+      await setScheme(page, scheme);
+      await page.goto('/record');
+      await page.getByRole('combobox', { name: /^Assignee:/ }).click();
+      const listbox = page.getByRole('listbox');
+      await expect(listbox).toBeVisible();
+      const dropdown = listbox.locator('xpath=..');
+      const expected = await page.evaluate(() => {
+        const probe = document.createElement('span');
+        probe.style.backgroundColor = 'var(--constellation-surface-raised)';
+        probe.style.borderColor = 'var(--constellation-border-control)';
+        probe.style.borderStyle = 'solid';
+        document.body.append(probe);
+        const style = getComputedStyle(probe);
+        const result = { background: style.backgroundColor, border: style.borderTopColor };
+        probe.remove();
+        return result;
+      });
+      await expect(dropdown).toHaveCSS('background-color', expected.background);
+      await expect(dropdown).toHaveCSS('border-top-width', '1px');
+      await expect(dropdown).toHaveCSS('border-top-color', expected.border);
+      const search = page.getByRole('textbox', { name: 'Search assignee' });
+      await expect(search).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(search).toHaveCSS('border-top-width', '0px');
+      await expect(search).toHaveCSS('border-bottom-width', '1px');
+      // R15: the focus ring is inside the dropdown and the divider spans its inner width.
+      await expect(search).toBeFocused();
+      await expect(search).toHaveCSS('outline-offset', '-2px');
+      await expect(search).toHaveCSS('outline-style', 'solid');
+      await expect(search).toHaveCSS('outline-width', '2px');
+      const box = await search.boundingBox();
+      const drop = await dropdown.boundingBox();
+      if (!box || !drop) throw new Error('No box');
+      expect(Math.abs(box.x - (drop.x + 1))).toBeLessThanOrEqual(1);
+      expect(Math.abs(box.x + box.width - (drop.x + drop.width - 1))).toBeLessThanOrEqual(1);
+    });
+  }
+
+  for (const size of [
+    { width: 375, height: 812 },
+    { width: 1280, height: 800 },
+  ]) {
+    // I9
+    test(`I9 keeps the header error text in the viewport at ${size.width}px`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.goto('/record?failStatus=1');
+      const body = page.getByText('The printer on floor 2 does not print.');
+      await statusButton(page, 'Open').click();
+      await page.getByRole('option', { name: 'Pending' }).click();
+      const statusText = page.getByText(STATUS_ERROR);
+      await expect(statusText).toBeVisible();
+      await expect(statusText).toBeInViewport();
+      await page.getByRole('button', { name: 'Priority: Normal. Change priority' }).click();
+      await page.getByRole('option', { name: 'Urgent' }).click();
+      const text = page.getByText(PRIORITY_ERROR);
+      await expect(text).toBeVisible();
+      await expect(text).toBeInViewport();
+      const textBox = (await text.boundingBox())!;
+      const bodyBox = (await body.boundingBox())!;
+      expect(textBox.y + textBox.height).toBeLessThanOrEqual(bodyBox.y);
+      const priorityBox = (await page
+        .getByRole('button', { name: 'Priority: Normal. Change priority' })
+        .boundingBox())!;
+      const statusBox = (await statusButton(page, 'Open').boundingBox())!;
+      expect(textBox.y).toBeGreaterThanOrEqual(priorityBox.y + priorityBox.height);
+      expect(textBox.y).toBeGreaterThanOrEqual(statusBox.y + statusBox.height);
+      expect(textBox.x + textBox.width).toBeLessThanOrEqual(size.width);
+      if (size.width === 375) {
+        const lineHeight = await text.evaluate((element) =>
+          Number.parseFloat(getComputedStyle(element).lineHeight),
+        );
+        expect(Math.round(textBox.height / lineHeight)).toBe(2);
+        const more = page.getByRole('button', { name: 'Assign to me' });
+        const title = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
+        const moreBox = (await more.boundingBox())!;
+        expect(moreBox.y).toBeLessThan(title.y + title.height);
+      }
+    });
+  }
+
+  // I10
+  test('I10 scrolls the long assignee list and keeps the search field visible', async ({
+    page,
+  }) => {
+    await page.goto('/record');
+    await page.getByRole('combobox', { name: /^Assignee:/ }).click();
+    const search = page.getByRole('textbox', { name: 'Search assignee' });
+    await expect(search).toBeVisible();
+    const listbox = page.getByRole('listbox');
+    const box = (await listbox.boundingBox())!;
+    expect(box.height).toBeLessThanOrEqual(221);
+    const last = page.getByRole('option', { name: 'Agent 28' });
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport();
+    await expect(search).toBeInViewport();
+    expect(await axeViolations(page, { dropdownOpen: true })).toEqual([]);
   });
 });

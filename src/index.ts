@@ -49,6 +49,8 @@ export { RecordDetailLayout, type RecordDetailLayoutProps } from './components/R
 export {
   InlineSelect,
   type InlineSelectBadgeSize,
+  type InlineSelectDisplay,
+  type InlineSelectVariant,
   type InlineSelectOption,
   type InlineSelectProps,
 } from './components/InlineSelect';
@@ -85,7 +87,7 @@ export { RequireAuth, type RequireAuthProps } from './auth/RequireAuth';
 export { ScopeGate, type ScopeGateProps } from './auth/ScopeGate';
 export { AuthCallback } from './auth/AuthCallback';
 export { LoginPage, type LoginPageProps } from './auth/LoginPage';
-export { UserMenu } from './auth/UserMenu';
+export { UserMenu, type UserMenuProps } from './auth/UserMenu';
 export { createAuthFetch, type AuthFetchOptions } from './auth/authFetch';
 export { AuthError, type AuthApi, type AuthStatus, type AuthUser } from './auth/types';
 export { dataTableDefaults } from './dataTable';

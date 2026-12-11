@@ -149,12 +149,12 @@ Use `forActor` when a call has a subject and an actor (`sub` and `act`). Use `ap
 
 ## PageHeader
 
-Title (`h1`, 24px), optional `description`, and an `actions` slot. The title row has a minimum height of 36px, with and without `actions`, so the content below it does not move when the action goes away. Two optional props are for a record page (guideline section 5.8):
+Title (`h1`, 24px), optional `description`, and an `actions` slot. The title row has the `h1` and the `actions`, with no wrap, and a minimum height of 36px, with and without `actions`, so the content below it does not move when the action goes away. At 375px, the `actions` stay on the title row. Two optional props are for a record page (guideline section 5.8):
 
 - `breadcrumbs`: a node above the title row (the title and the `actions`), for example Mantine `Breadcrumbs` with the links of the app. The kit puts it in a `nav` element with the name "Breadcrumb". The kit has no router, so the app gives the link nodes.
-- `badges`: a node next to the title, for example the status and the priority of a record. Use `InlineSelect` with `variant="badge"` for a badge that the user can change.
+- `badges`: a node on a row of its own below the title, for example the status and the priority of a record. Use `InlineSelect` with `variant="badge"` for a tag that the user can change. The tag row has a column gap of 12px and a row gap of 4px. The error text of a failed tag is a line of its own below all tags, with the full width of the row. It wraps there, so it never covers the record body.
 
-Put the ID prefix in the title, for example "#1042 Printer is offline". With no new props, the output is the same as in `v0.5.0`.
+Put the ID prefix in the title, for example "#1042 Printer is offline". The `description` shows below the tags.
 
 ## RecordDetailLayout
 
@@ -179,24 +179,31 @@ The record detail template of guideline section 5.8. It has a `header`, a `main`
 
 A field that saves on change (guideline sections 5.8 and 7.8). The app owns the request. `onChange` is called at once with the new value. The app saves, and shows `notifyUndo`.
 
-| Prop          | Meaning                                                                                                             |
-| ------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `label`       | The name of the field. It is the label above the value.                                                             |
-| `value`       | The selected value, or `null`.                                                                                      |
-| `data`        | The options: `{ value, label, color? }`.                                                                            |
-| `onChange`    | Called with the new value. It is called with `null` only by the clear button.                                       |
-| `canEdit`     | `true` when the user has the write scope. Use `useAuth().hasScope(...)`. Without it, the field shows the read view. |
-| `pending`     | `true` while the app saves. The field is read only, shows a loader, and has `aria-busy`.                            |
-| `error`       | The error text of the last save. The field keeps the old value.                                                     |
-| `renderValue` | Renders a value in the read view and in the options, for example with `PersonLabel`.                                |
-| `renderLeft`  | Renders a part before the value in the edit view of the `field` variant, for example `PersonAvatar`.                |
-| `emptyText`   | The text for a `null` value. Default "None". It is also the placeholder.                                            |
-| `clearable`   | Shows the clear button. Default `false`. The field never clears a value when the user selects the current option.   |
-| `variant`     | `field` (default) or `badge`.                                                                                       |
+| Prop                | Meaning                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`             | The name of the field. It is the label above the value.                                                                                                                                                                                                                                                                                                                                 |
+| `value`             | The selected value, or `null`.                                                                                                                                                                                                                                                                                                                                                          |
+| `data`              | The options: `{ value, label, color?, priorityLevel? }`. `color` is the dot color of `display="dot"` and the badge color. It is a Mantine color name (`orange` or `orange.6`) or a CSS color (for example `#2f9e44`). `priorityLevel` (`urgent`, `high`, `normal`, `low`) is for `display="priority"`. There is no fallback level: an option with no level shows its text with no icon. |
+| `onChange`          | Called with the new value. It is called with `null` only by the clear button.                                                                                                                                                                                                                                                                                                           |
+| `canEdit`           | `true` when the user has the write scope. Use `useAuth().hasScope(...)`. Without it, the field shows the read view.                                                                                                                                                                                                                                                                     |
+| `pending`           | `true` while the app saves. The field is read only, shows a loader, and has `aria-busy`.                                                                                                                                                                                                                                                                                                |
+| `error`             | The error text of the last save. The field keeps the old value.                                                                                                                                                                                                                                                                                                                         |
+| `renderValue`       | Renders a value in the read view and in the options of the `field` variant, for example with `PersonLabel`. The `badge` and `property` variants do not use it. In the `property` variant, use `renderLeft`.                                                                                                                                                                             |
+| `renderLeft`        | Renders a part before the value, for example `PersonAvatar`. `field`: in the input. `property`: before the button in the read view (not in it), and before the name in each option. For a `null` value, the `property` variant shows an empty avatar (a dashed ring with a person icon) before `emptyText`.                                                                             |
+| `emptyText`         | The text for a `null` value. Default "None". It is also the placeholder.                                                                                                                                                                                                                                                                                                                |
+| `clearable`         | `field`: shows the clear button. `property`: adds `emptyText` as the first option. Both call `onChange(null)` once and do nothing if the value is already `null`. `badge`: no effect. Default `false`.                                                                                                                                                                                  |
+| `variant`           | `field` (default), `badge`, or `property`.                                                                                                                                                                                                                                                                                                                                              |
+| `display`           | Only for `variant="badge"`. `badge` (default) is a `light` badge. `dot` is a `StatusDot` with the `color` of the option. `priority` is a tag with a `PriorityLabel`.                                                                                                                                                                                                                    |
+| `badgeSize`         | `sm` or `lg`. The size of the tag of the `badge` variant. The default is `lg` inside the `badges` slot of `PageHeader` and `sm` elsewhere.                                                                                                                                                                                                                                              |
+| `searchable`        | `field`: the search of the Mantine `Select`. `property`: a search field at the top of the dropdown. It keeps the options whose label contains the text, with no difference between uppercase and lowercase. With no match, "No results" shows (in an element with the role `status`, outside the listbox). `badge`: no effect.                                                          |
+| `searchPlaceholder` | The placeholder of the search field of the `property` variant. The default is "Search <label in lowercase>", for example "Search team". The name of the search field is always "Search <label in lowercase>".                                                                                                                                                                           |
 
-- The read view has the label above the value, with no colon. It has the same height as the edit field, so the layout does not move.
+- The read view of the `field` variant has the label above the value, with no colon. It has the same height as the edit field, so the layout does not move. The `property` variant has no label of its own. Its `PropertyList` row gives the label.
 - The kit does not disable a control. A disabled control with no reason is not allowed (guideline section 7.8).
-- `variant="badge"` is for the header of a record. The read view is a `Badge` with the `color` of the option. With `canEdit`, the badge is in a button with a chevron icon and the name "<label>: <value>. Change <label>". The button opens a list. The arrow keys move, `Enter` selects, and `Escape` closes the list and keeps the focus on the badge. With `error`, a small red text shows directly below the badge. The button has `aria-describedby` with the `id` of this text. The text does not change the height of the badge, so the badges of the header keep their line. Without `canEdit`, the plain badge has the label as visually hidden text, for example "Status: Open".
+- `variant="badge"` is for the header of a record. The read view is a `Badge` with the `color` of the option. With `canEdit`, the badge is in a button with a chevron icon and the name "<label>: <value>. Change <label>". The button opens a list. The arrow keys move, `Enter` or `Space` selects or opens, and `Escape` closes the list and keeps the focus on the badge. With `error`, a small red text shows below all tags of the header (see `PageHeader`). The button has `aria-describedby` with the `id` of this text. Without `canEdit`, the plain badge has the label as visually hidden text, for example "Status: Open".
+- `variant="badge"` with `display="dot"` shows a `StatusDot` (size `lg` in the header) with a chevron. The options are plain rows with the dot and the text. With `display="priority"`, the read view is a tag with the same box as `StatusDot`, with `PriorityLabel` and a chevron, and the options are `PriorityLabel` rows. A `null` value shows the tag box with `emptyText` in the dimmed color, with no dot and no icon. Without `canEdit`, the tag has no border, no background, no chevron, and no button. A failed tag has a red border (`--mantine-color-error`).
+- `variant="property"` is for a value in a `PropertyList` row. The read view is a button with the role `combobox` (`aria-haspopup="listbox"`, `aria-expanded`, and `aria-controls` while open). It shows the value and a chevron. The chevron shows on hover, on focus, and while open. On a touch screen (`(hover: none)`), the chevron always shows. The name is "<label>: <value>. Change <label in lowercase>", for example "Team: Tier 2. Change team". The control saves on change. While it saves, a 10px loader replaces the chevron, the control is read only (`aria-busy`), and it is not disabled. With `error`, a red text shows below the value. Without `canEdit`, it shows the plain value text (and the avatar of `renderLeft`), with no button.
+- The option list of the `field`, `badge`, and `property` variants has a maximum height of 220px and scrolls. In the `property` variant, the search field stays above the list. The dropdown has the raised surface and a 1px control border in both color schemes.
 
 ```tsx
 <InlineSelect
@@ -210,6 +217,40 @@ A field that saves on change (guideline sections 5.8 and 7.8). The app owns the 
   onChange={(next) => save(next)}
 />
 ```
+
+```tsx
+<PropertyList
+  items={[
+    {
+      label: 'Assignee',
+      value: (
+        <InlineSelect
+          variant="property"
+          label="Assignee"
+          value={assignee}
+          data={PEOPLE}
+          canEdit={hasScope('helpdesk:ticket:write')}
+          searchable
+          searchPlaceholder="Search people"
+          clearable
+          emptyText="Unassigned"
+          renderLeft={(value) => <PersonAvatar name={nameOf(value)} size="sm" />}
+          onChange={(next) => save(next)}
+        />
+      ),
+    },
+  ]}
+/>
+```
+
+`display="dot"` and `display="priority"` for the header of a record:
+
+```tsx
+<InlineSelect variant="badge" display="dot" label="Status" value={status} data={STATUS} canEdit onChange={save} />
+<InlineSelect variant="badge" display="priority" label="Priority" value={priority} data={PRIORITY} canEdit onChange={save} />
+```
+
+The example `playground/examples/record.tsx` shows all views (see [development.md](development.md)).
 
 ## InlineText
 
@@ -255,7 +296,7 @@ An avatar and a name for a person in a list, a field, or a conversation (guideli
 
 ## PropertyList
 
-`<PropertyList items={[{ label: 'Team', value: 'Tier 2' }]} />`. Metadata for a side panel as a description list in two columns: a label of 12px (dimmed) and a value of 14px. The label column is 80px or more, as wide as the longest label, and 120px or less. A value wraps and breaks at any character, so no text is hidden. A `value` can be an inline edit control, for example `InlineSelect`.
+`<PropertyList items={[{ label: 'Team', value: 'Tier 2' }]} />`. Metadata for a side panel as a description list in two columns: a label of 12px (dimmed) and a value of 14px. The label column is 80px or more, as wide as the longest label, and 120px or less. A value wraps and breaks at any character, so no text is hidden. The label aligns with the first line of the value (padding of 4px at the top), and the value cell is 24px high or more. A `value` can be an inline edit control, for example `InlineSelect` with `variant="property"`.
 
 ## ConstellationMark
 
@@ -279,7 +320,7 @@ The inputs apply in this order: `stoppedAt`, `completedAt`, `pausedAt`, `dueAt`.
 | `dueAt`, 25% or less, or under 1 hour left | `due_soon`  | `orange` | "Due in 20 minutes"    |
 | `dueAt`, other                             | `on_track`  | `gray`   | "Due in 3 hours"       |
 
-`TimerProgress` takes a `label` and a `state` (the result of `timerState`, or `null`). It shows the label, the text, and a `Progress` bar. The bar has `aria-label` and `aria-valuetext` with the text, so the color is also in the text. With `null`, it shows "No target" and no bar. The bar is 6px high. A met timer (completed, not breached) shows a full green bar.
+`TimerProgress` takes a `label` and a `state` (the result of `timerState`, or `null`). It shows the label and the text on one row (the row wraps if it has no space), and a `Progress` bar below. The text has the color of the timer state: orange, red, and green use the shade 8 in light and the shade 3 in dark. Gray uses the text color. A paused or stopped timer and "No target" use the dimmed color. In dark, the bar uses the shade 3 too, so the text and the bar have one hue. The bar has `aria-label` and `aria-valuetext` with the text, so the color is also in the text. With `null`, it shows "No target" and no bar. The bar is 6px high. A met timer (completed, not breached) shows a full green bar.
 
 ## formatDurationLong and splitMinutes
 
@@ -390,7 +431,7 @@ import { dataTableDefaults } from '@techorionai/constellation-ui-kit';
 <DataTable {...dataTableDefaults} columns={columns} records={records} />;
 ```
 
-`dataTableDefaults` is `{ withTableBorder: true, highlightOnHover: true, verticalSpacing: 'xs', minHeight: 150 }`. The value `verticalSpacing: 'xs'` does not change in `v0.7.0` (rows of approximately 57px with a two-line cell).
+`dataTableDefaults` is `{ withTableBorder: true, borderRadius: 'md', highlightOnHover: true, verticalSpacing: 'xs', minHeight: 150 }`. The value `verticalSpacing: 'xs'` does not change in `v0.7.0` (rows of approximately 57px with a two-line cell).
 
 A sortable header of `mantine-datatable` has the role `button`. A click on a new column keeps the sort direction. A second click on the same column changes the direction.
 
