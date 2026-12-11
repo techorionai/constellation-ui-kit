@@ -450,6 +450,25 @@
   background: transparent;
 }
 
+/* The search row of the property dropdown: flat on the raised surface, with a divider below it (R15).
+   The input has the `unstyled` variant, so the global input rules do not set a background or a border. */
+.search {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 var(--mantine-spacing-sm);
+  border: 0;
+  border-bottom: 1px solid var(--constellation-border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--mantine-color-text);
+}
+
+.search:focus-visible {
+  outline: 2px solid
+    light-dark(var(--mantine-color-constellation-7), var(--mantine-color-constellation-4));
+  outline-offset: -2px;
+}
+
 /* The save loader: a full ring in the 14 px box of the chevron (UD25). */
 .loaderBox {
   display: inline-flex;

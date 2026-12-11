@@ -50,7 +50,10 @@ export interface InlineSelectProps {
   pending?: boolean;
   /** The error text of the last save. The field keeps the old value. */
   error?: string;
-  /** Renders the value in the read view and the options, for example with `PersonLabel`. */
+  /**
+   * Renders the value in the read view and the options of the `field` variant, for example with
+   * `PersonLabel`. The `badge` and `property` variants do not use it. Use `renderLeft` in `property`.
+   */
   renderValue?: (value: string) => ReactNode;
   /**
    * Renders a part before the value in the edit view of the `field` variant, for example the
@@ -195,7 +198,13 @@ export function InlineSelect({
               {searchable ? (
                 <Combobox.Search
                   value={search}
-                  onChange={(event) => setSearch(event.currentTarget.value)}
+                  variant="unstyled"
+                  className={classes.search}
+                  onChange={(event) => {
+                    setSearch(event.currentTarget.value);
+                    // The list changes, so the active option must start again from the first one.
+                    combobox.updateSelectedOptionIndex();
+                  }}
                   placeholder={searchPlaceholder ?? searchName}
                   aria-label={searchName}
                 />
@@ -316,7 +325,7 @@ export function InlineSelect({
                           <span
                             className={classes.dot}
                             style={{
-                              background: `var(--mantine-color-${option.color ?? 'gray'}-filled)`,
+                              background: dotColor(option.color),
                             }}
                           />
                         </span>
@@ -471,6 +480,18 @@ export function InlineSelect({
 }
 
 const chevron = <IconChevronDown size={ICON_XS} stroke={ICON_STROKE} aria-hidden="true" />;
+
+/**
+ * The CSS color of the dot of an option. A Mantine color name (`orange`, `orange.6`) gives the
+ * theme variable. Any other value (a hex value, `rgb()`, `var(...)`) is a CSS color and stays as it is.
+ */
+export function dotColor(color: string | undefined): string {
+  const value = color ?? 'gray';
+  if (/^[a-z]+$/i.test(value)) return `var(--mantine-color-${value}-filled)`;
+  const shaded = /^([a-z]+)\.(\d)$/i.exec(value);
+  if (shaded) return `var(--mantine-color-${shaded[1]}-${shaded[2]})`;
+  return value;
+}
 
 function Check() {
   return (

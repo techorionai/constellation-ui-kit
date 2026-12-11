@@ -5,6 +5,7 @@ import {
   Breadcrumbs,
   Button,
   Divider,
+  Paper,
   Skeleton,
   Stack,
   Text,
@@ -265,6 +266,23 @@ function ReadyRecord({ canEdit }: { canEdit: boolean }) {
   return (
     <RecordDetailLayout
       sideLabel="Record details"
+      sideBelow="tabs"
+      mainLabel="Conversation"
+      mobileSummary={
+        <Paper component="section" withBorder p="md" mb="md" aria-label="Summary">
+          <Stack gap="md">
+            <PropertyList
+              items={[
+                { label: 'Assignee', value: labelOf(PEOPLE, assignee.value) },
+                { label: 'Team', value: labelOf(TEAMS, team.value) },
+              ]}
+            />
+            <Divider />
+            <TimerProgress label="First response" state={first} />
+            <TimerProgress label="Resolution" state={resolution} />
+          </Stack>
+        </Paper>
+      }
       header={
         <PageHeader
           title="#1042 Printer is offline"
@@ -328,6 +346,34 @@ function ReadyRecord({ canEdit }: { canEdit: boolean }) {
               setDescription(value);
             }}
           />
+          <Stack gap="sm">
+            <Title order={2} size="h4">
+              Service level
+            </Title>
+            {canEdit ? (
+              <DurationInput
+                label="Response target"
+                value={draft}
+                min={1}
+                max={525600}
+                pending={targetPending}
+                error={targetError}
+                onChange={setDraft}
+                onValidityChange={setTargetValid}
+                onBlur={() => void commitTarget()}
+                onUnitChange={(minutes) => void commitTarget(minutes, true)}
+              />
+            ) : (
+              <PropertyList
+                items={[
+                  {
+                    label: 'Response target',
+                    value: target === null ? 'No target' : formatDurationLong(target * MINUTE),
+                  },
+                ]}
+              />
+            )}
+          </Stack>
           <Stack gap="sm">
             <Title order={2} size="h4">
               Activity
@@ -410,29 +456,12 @@ function ReadyRecord({ canEdit }: { canEdit: boolean }) {
               },
             ]}
           />
-          <TimerProgress label="First response" state={first} />
-          <TimerProgress label="Resolution" state={resolution} />
-          {canEdit ? (
-            <DurationInput
-              label="Response target"
-              value={draft}
-              min={1}
-              max={525600}
-              pending={targetPending}
-              error={targetError}
-              onChange={setDraft}
-              onValidityChange={setTargetValid}
-              onBlur={() => void commitTarget()}
-              onUnitChange={(minutes) => void commitTarget(minutes, true)}
-            />
-          ) : (
-            <div>
-              <Text size="sm" c="dimmed">
-                Response target
-              </Text>
-              <Text>{target === null ? 'No target' : formatDurationLong(target * MINUTE)}</Text>
-            </div>
-          )}
+          <Divider />
+          <Stack gap="sm">
+            <Text className="constellation-overline">SLA</Text>
+            <TimerProgress label="First response" state={first} />
+            <TimerProgress label="Resolution" state={resolution} />
+          </Stack>
           <Divider />
           <Text size="xs" c="dimmed">
             Created 3 Dec 2026, 10:42. Changed 8 Dec 2026, 09:15.

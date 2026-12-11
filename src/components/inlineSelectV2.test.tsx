@@ -3,8 +3,14 @@ import { axe } from 'vitest-axe';
 import RecordExample from '../../playground/examples/record';
 import { renderWithProviders, screen, userEvent, waitFor, within } from '../testing';
 import { timerState } from '../time/timer';
-import { InlineSelect, type InlineSelectOption, type InlineSelectProps } from './InlineSelect';
+import {
+  dotColor,
+  InlineSelect,
+  type InlineSelectOption,
+  type InlineSelectProps,
+} from './InlineSelect';
 import { PageHeader } from './PageHeader';
+import type { UserMenuProps } from '../index';
 import { PersonAvatar } from './PersonLabel';
 import { PropertyList } from './PropertyList';
 import { TimerProgress } from './TimerProgress';
@@ -101,11 +107,10 @@ describe('InlineSelect display dot and priority (plan 010)', () => {
   });
 
   // U4
-  it('U4 shows a StatusDot with no button with no canEdit, and the CSS removes the border', () => {
+  it('U4 shows a StatusDot with no button with no canEdit (the Playwright spec checks the border)', () => {
     renderWithProviders(dot({ canEdit: false }));
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.getByText('Status:')).toBeInTheDocument();
-    expect(css).toMatch(/\.tagRead \[data-variant='dot'\],[^{]*\{[^}]*border-color:\s*transparent/);
   });
 
   // U5
@@ -198,9 +203,6 @@ describe('InlineSelect display dot and priority (plan 010)', () => {
     const field = text.parentElement!;
     expect(field.getAttribute('data-error')).toBe('true');
     expect(field.parentElement).toBe(screen.getAllByText('Open')[0]!.closest('[class*="tagRow"]'));
-    expect(css).toMatch(/\.tagRow \.tagField\[data-error\]\s*\{\s*display:\s*contents/);
-    expect(css).toMatch(/\.tagRow \.tagError\s*\{[^}]*order:\s*1;[^}]*flex-basis:\s*100%/);
-    expect(css).toMatch(/\.tagField\[data-error\] \.tagBox[^{]*\{[^}]*--mantine-color-error/);
   });
 });
 
@@ -432,16 +434,13 @@ describe('InlineSelect property variant (plan 010)', () => {
     expect(within(listbox).getAllByRole('option')).toHaveLength(30);
   });
 
-  // U32
-  it('U32 gives the dropdown the raised surface and the control border', async () => {
+  // U32 (the Playwright spec checks the computed surface and border)
+  it('U32 marks the dropdown with the dropdown class', async () => {
     const user = userEvent.setup();
     renderWithProviders(property());
     await user.click(screen.getByRole('combobox'));
     const dropdown = (await screen.findByRole('listbox')).closest('[class*="dropdown"]');
     expect(dropdown?.className).toMatch(/dropdown/);
-    expect(css).toMatch(
-      /\.dropdown\s*\{[^}]*border:\s*1px solid var\(--constellation-border-control\)[^}]*background:\s*var\(--constellation-surface-raised\)/,
-    );
   });
 });
 
@@ -574,5 +573,44 @@ describe('accessibility of the v2 read views (plan 010)', () => {
       </div>,
     );
     expect(await axe(container, NO_REGION)).toHaveNoViolations();
+  });
+});
+
+describe('review fixes (plan 010)', () => {
+  // R6
+  it('R6 starts the arrow keys at the first match after the user types in the search field', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    renderWithProviders(
+      property({
+        label: 'Assignee',
+        value: null,
+        data: PEOPLE,
+        searchable: true,
+        onChange,
+      }),
+    );
+    await user.click(screen.getByRole('combobox', { name: /^Assignee:/ }));
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    await user.keyboard('mark');
+    await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1));
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(onChange).toHaveBeenCalledWith('mark');
+  });
+
+  // R10
+  it('R10 resolves the dot color of a Mantine name, a shade, and a CSS color', () => {
+    expect(dotColor('orange')).toBe('var(--mantine-color-orange-filled)');
+    expect(dotColor('orange.6')).toBe('var(--mantine-color-orange-6)');
+    expect(dotColor('#2f9e44')).toBe('#2f9e44');
+    expect(dotColor(undefined)).toBe('var(--mantine-color-gray-filled)');
+  });
+
+  // R11 and U14
+  it('R11 exports the type UserMenuProps from the package', async () => {
+    const props: UserMenuProps | null = null;
+    const kit = await import('../index');
+    expect(kit.UserMenu).toBeDefined();
+    expect(props).toBeNull();
   });
 });

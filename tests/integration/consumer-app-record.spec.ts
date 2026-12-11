@@ -58,17 +58,25 @@ test.describe('record page', () => {
   });
 
   // E3
-  test('E3 puts the side panel after the main column at 375px, with no horizontal scroll', async ({
+  test('E3 shows the summary card above the main column at 375px, with the side panel in a tab', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto('/record');
-    const aside = page.getByRole('complementary', { name: 'Record details' });
+    const summary = page.getByRole('region', { name: 'Summary' });
     const description = page.getByText('The printer on floor 2 does not print.');
-    await expect(aside).toBeAttached();
-    const asideBox = (await aside.boundingBox())!;
+    await expect(summary).toBeVisible();
+    await expect(summary).toBeInViewport();
+    await expect(summary).toContainText('Assignee');
+    await expect(summary).toContainText('Team');
+    await expect(summary).toContainText('First response');
+    const summaryBox = (await summary.boundingBox())!;
     const mainBox = (await description.boundingBox())!;
-    expect(asideBox.y).toBeGreaterThan(mainBox.y);
+    expect(summaryBox.y + summaryBox.height).toBeLessThanOrEqual(mainBox.y);
+    const aside = page.getByRole('complementary', { name: 'Record details' });
+    await expect(aside).toBeHidden();
+    await page.getByRole('tab', { name: 'Record details' }).click();
+    await expect(aside).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
@@ -393,9 +401,73 @@ test.describe('record page v2 read views', () => {
     });
     await page.goto('/record');
     expect(await page.evaluate(() => window.matchMedia('(hover: none)').matches)).toBe(true);
+    // Below md the side panel is in a tab.
+    await page.getByRole('tab', { name: 'Record details' }).click();
     await expect(team(page).locator('[class*="_chev_"]')).toHaveCSS('opacity', '1');
     await context.close();
   });
+
+  // U4 (computed style)
+  test('U4 removes the border of the dot tag with no canEdit', async ({ page }) => {
+    await page.goto('/record?readonly=1');
+    const tag = page.locator('[data-variant="dot"]').first();
+    await expect(tag).toBeVisible();
+    await expect(tag).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+    await expect(page.getByRole('button', { name: /^Status:/ })).toHaveCount(0);
+  });
+
+  // U28 (computed style)
+  test('U28 puts the error text after the tags and in the error color', async ({ page }) => {
+    await page.goto('/record?failStatus=1');
+    await statusButton(page, 'Open').click();
+    await page.getByRole('option', { name: 'Pending' }).click();
+    const text = page.getByText(STATUS_ERROR);
+    await expect(text).toBeVisible();
+    await expect(text).toHaveCSS('order', '1');
+    await expect(text).toHaveCSS('flex-basis', '100%');
+    await expect(text.locator('xpath=..')).toHaveCSS('display', 'contents');
+    const errorColor = await page.evaluate(() => {
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--mantine-color-error)';
+      document.body.append(probe);
+      const color = getComputedStyle(probe).color;
+      probe.remove();
+      return color;
+    });
+    await expect(text).toHaveCSS('color', errorColor);
+  });
+
+  // U32 and R15 (computed style)
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`U32 gives the dropdown the raised surface and a flat search row in the ${scheme} scheme`, async ({
+      page,
+    }) => {
+      await setScheme(page, scheme);
+      await page.goto('/record');
+      await page.getByRole('combobox', { name: /^Assignee:/ }).click();
+      const listbox = page.getByRole('listbox');
+      await expect(listbox).toBeVisible();
+      const dropdown = listbox.locator('xpath=..');
+      const expected = await page.evaluate(() => {
+        const probe = document.createElement('span');
+        probe.style.backgroundColor = 'var(--constellation-surface-raised)';
+        probe.style.borderColor = 'var(--constellation-border-control)';
+        probe.style.borderStyle = 'solid';
+        document.body.append(probe);
+        const style = getComputedStyle(probe);
+        const result = { background: style.backgroundColor, border: style.borderTopColor };
+        probe.remove();
+        return result;
+      });
+      await expect(dropdown).toHaveCSS('background-color', expected.background);
+      await expect(dropdown).toHaveCSS('border-top-width', '1px');
+      await expect(dropdown).toHaveCSS('border-top-color', expected.border);
+      const search = page.getByRole('textbox', { name: 'Search assignee' });
+      await expect(search).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(search).toHaveCSS('border-top-width', '0px');
+      await expect(search).toHaveCSS('border-bottom-width', '1px');
+    });
+  }
 
   for (const size of [
     { width: 375, height: 812 },
