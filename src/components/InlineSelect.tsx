@@ -199,7 +199,7 @@ export function InlineSelect({
                 <Combobox.Search
                   value={search}
                   variant="unstyled"
-                  className={classes.search}
+                  classNames={{ input: classes.search }}
                   onChange={(event) => {
                     setSearch(event.currentTarget.value);
                     // The list changes, so the active option must start again from the first one.

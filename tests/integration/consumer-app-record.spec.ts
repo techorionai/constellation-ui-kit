@@ -466,6 +466,16 @@ test.describe('record page v2 read views', () => {
       await expect(search).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
       await expect(search).toHaveCSS('border-top-width', '0px');
       await expect(search).toHaveCSS('border-bottom-width', '1px');
+      // R15: the focus ring is inside the dropdown and the divider spans its inner width.
+      await expect(search).toBeFocused();
+      await expect(search).toHaveCSS('outline-offset', '-2px');
+      await expect(search).toHaveCSS('outline-style', 'solid');
+      await expect(search).toHaveCSS('outline-width', '2px');
+      const box = await search.boundingBox();
+      const drop = await dropdown.boundingBox();
+      if (!box || !drop) throw new Error('No box');
+      expect(Math.abs(box.x - (drop.x + 1))).toBeLessThanOrEqual(1);
+      expect(Math.abs(box.x + box.width - (drop.x + drop.width - 1))).toBeLessThanOrEqual(1);
     });
   }
 
