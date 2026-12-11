@@ -1,10 +1,23 @@
-import { createContext, useContext, useId, type ReactNode } from 'react';
+import { createContext, useContext, useId, useState, type ReactNode } from 'react';
 import { Badge, Combobox, Loader, Select, Text, useCombobox, VisuallyHidden } from '@mantine/core';
-import { IconChevronDown } from '@tabler/icons-react';
+import { IconCheck, IconChevronDown, IconUser } from '@tabler/icons-react';
 import { ICON_STROKE, ICON_XS } from '../icons';
 import { FOCUS_CLASS } from '../theme/theme';
 import { lowerFirst } from './fieldText';
+import { PriorityLabel, type PriorityLevel } from './PriorityLabel';
+import { StatusDot } from './StatusDot';
 import classes from './components.module.css';
+
+/** `field` is a labeled select. `badge` is a tag. `property` is a value in a `PropertyList` row. */
+export type InlineSelectVariant = 'field' | 'badge' | 'property';
+
+/** The read view of the `badge` variant: a `light` badge, a `StatusDot`, or a priority tag. */
+export type InlineSelectDisplay = 'badge' | 'dot' | 'priority';
+
+/** The maximum height of the option list. It is the fallback `maxDropdownHeight` of `Select`. */
+const MAX_LIST_HEIGHT = 220;
+/** The value of the empty option of a `clearable` `property` field. */
+const EMPTY_OPTION = '__inline-select-empty__';
 
 /** The size of a badge of the `badge` variant. `lg` is 28 px high and is for the page header. */
 export type InlineSelectBadgeSize = 'sm' | 'lg';
@@ -17,6 +30,11 @@ export interface InlineSelectOption {
   label: string;
   /** The color of the badge in the `badge` variant, for example `orange`. The default is `gray`. */
   color?: string;
+  /**
+   * The level of the option for `display="priority"`. An option with no level shows its text with
+   * no icon.
+   */
+  priorityLevel?: PriorityLevel;
 }
 
 export interface InlineSelectProps {
@@ -41,10 +59,28 @@ export interface InlineSelectProps {
   renderLeft?: (value: string) => ReactNode;
   /** The text for a `null` value. The default is "None". */
   emptyText?: string;
-  /** Shows the clear button of the `field` variant. It calls `onChange(null)`. */
+  /**
+   * `field`: shows the clear button. `property`: adds the empty option as the first option.
+   * Both call `onChange(null)`. `badge`: no effect.
+   */
   clearable?: boolean;
-  /** `field` is a labeled select. `badge` is a badge that the user selects to change it. */
-  variant?: 'field' | 'badge';
+  /**
+   * `field` is a labeled select. `badge` is a tag that the user selects to change it. `property`
+   * is a value with no label of its own for a `PropertyList` row. The default is `field`.
+   */
+  variant?: InlineSelectVariant;
+  /**
+   * The read view of the `badge` variant. `badge` is a `light` badge (the default), `dot` is a
+   * `StatusDot`, and `priority` is a tag with a `PriorityLabel`.
+   */
+  display?: InlineSelectDisplay;
+  /**
+   * Adds a search field. `field`: the search of the Mantine `Select`. `property`: a search field
+   * at the top of the dropdown. `badge`: no effect.
+   */
+  searchable?: boolean;
+  /** The placeholder of the search field of the `property` variant. The default is "Search <label>". */
+  searchPlaceholder?: string;
   /**
    * The size of the badge in the `badge` variant. The default is `lg` inside the `badges` slot of
    * `PageHeader` and `sm` elsewhere.
@@ -54,8 +90,9 @@ export interface InlineSelectProps {
 
 /**
  * A field that saves on change (guideline sections 5.8 and 7.8). With `canEdit` it is a `Select`
- * (`field`) or a badge in a button that opens a list (`badge`). Without `canEdit` it shows the
- * read view: the label above the value, with no colon.
+ * (`field`), a tag in a button that opens a list (`badge`), or a value with a chevron in a
+ * `PropertyList` row (`property`). Without `canEdit` it shows the read view. The `field` variant
+ * has the label above the value, with no colon.
  */
 export function InlineSelect({
   label,
@@ -70,14 +107,245 @@ export function InlineSelect({
   emptyText = 'None',
   clearable = false,
   variant = 'field',
+  display = 'badge',
+  searchable = false,
+  searchPlaceholder,
   badgeSize,
 }: InlineSelectProps) {
   const errorId = useId();
   const contextSize = useContext(InlineSelectBadgeSizeContext);
   const size = badgeSize ?? contextSize;
-  const combobox = useCombobox({ onDropdownClose: () => combobox.resetSelectedOption() });
+  const listId = useId();
+  const [search, setSearch] = useState('');
+  const combobox = useCombobox({
+    onDropdownClose: () => {
+      combobox.resetSelectedOption();
+      setSearch('');
+      if (variant === 'property' && searchable) combobox.focusTarget();
+    },
+    onDropdownOpen: () => {
+      if (variant === 'property' && searchable) combobox.focusSearchInput();
+    },
+  });
   const selected = data.find((option) => option.value === value);
   const valueText = selected?.label ?? value ?? emptyText;
+
+  if (variant === 'property') {
+    const left =
+      renderLeft && value !== null ? renderLeft(value) : renderLeft ? <EmptyAvatar /> : null;
+    if (!canEdit) {
+      return (
+        <span className={classes.propRead}>
+          {left}
+          <span className={classes.propText} data-empty={value === null || undefined}>
+            {valueText}
+          </span>
+        </span>
+      );
+    }
+    const needle = search.toLowerCase();
+    const shown = data.filter((option) => option.label.toLowerCase().includes(needle));
+    const showEmptyOption = clearable && search === '';
+    const searchName = `Search ${lowerFirst(label)}`;
+    // The avatar is outside the button. Its initials are visible text, so inside the button they
+    // would break the rule "label in name" (WCAG 2.5.3).
+    return (
+      <div>
+        <span className={classes.propRow}>
+          {left}
+          <Combobox
+            store={combobox}
+            readOnly={pending}
+            width={260}
+            position="bottom-start"
+            offset={6}
+            classNames={{ dropdown: classes.dropdown }}
+            onOptionSubmit={(next) => {
+              combobox.closeDropdown();
+              if (next === EMPTY_OPTION) {
+                if (value !== null) onChange(null);
+              } else if (next !== value) {
+                onChange(next);
+              }
+            }}
+          >
+            {/* The select-only combobox of the WAI-ARIA APG: the button has the role combobox. */}
+            <Combobox.Target targetType="button" withAriaAttributes={false}>
+              <button
+                type="button"
+                role="combobox"
+                aria-haspopup="listbox"
+                aria-expanded={combobox.dropdownOpened}
+                aria-controls={combobox.dropdownOpened ? listId : undefined}
+                className={`${classes.prop} ${FOCUS_CLASS}`}
+                aria-label={`${label}: ${valueText}. Change ${lowerFirst(label)}`}
+                aria-busy={pending || undefined}
+                aria-describedby={error ? errorId : undefined}
+                onClick={() => {
+                  if (!pending) combobox.toggleDropdown();
+                }}
+              >
+                <span className={classes.propText} data-empty={value === null || undefined}>
+                  {valueText}
+                </span>
+                <span className={classes.chev}>{pending ? <LoaderBox /> : chevron}</span>
+              </button>
+            </Combobox.Target>
+            <Combobox.Dropdown>
+              {searchable ? (
+                <Combobox.Search
+                  value={search}
+                  onChange={(event) => setSearch(event.currentTarget.value)}
+                  placeholder={searchPlaceholder ?? searchName}
+                  aria-label={searchName}
+                />
+              ) : null}
+              <Combobox.Options
+                id={listId}
+                aria-label={label}
+                mah={MAX_LIST_HEIGHT}
+                className={classes.options}
+              >
+                {showEmptyOption ? (
+                  <Combobox.Option value={EMPTY_OPTION} active={value === null}>
+                    <span className={classes.option}>
+                      <span className={classes.optionMain}>
+                        {renderLeft ? <EmptyAvatar /> : null}
+                        <Text component="span" size="sm" c="dimmed">
+                          {emptyText}
+                        </Text>
+                      </span>
+                      {value === null ? <Check /> : null}
+                    </span>
+                  </Combobox.Option>
+                ) : null}
+                {shown.map((option) => (
+                  <Combobox.Option
+                    key={option.value}
+                    value={option.value}
+                    active={option.value === value}
+                  >
+                    <span className={classes.option}>
+                      <span className={classes.optionMain}>
+                        {renderLeft ? renderLeft(option.value) : null}
+                        <Text component="span" size="sm">
+                          {option.label}
+                        </Text>
+                      </span>
+                      {option.value === value ? <Check /> : null}
+                    </span>
+                  </Combobox.Option>
+                ))}
+              </Combobox.Options>
+              {shown.length === 0 && !showEmptyOption ? (
+                <Combobox.Empty role="status">No results</Combobox.Empty>
+              ) : null}
+            </Combobox.Dropdown>
+          </Combobox>
+        </span>
+        {error ? (
+          <Text id={errorId} size="xs" c="var(--mantine-color-error)" className={classes.propError}>
+            {error}
+          </Text>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (variant === 'badge' && display !== 'badge') {
+    const tagDisplay = display;
+    const tag = (option: InlineSelectOption | undefined, right?: ReactNode) => (
+      <Tag
+        option={option}
+        empty={value === null}
+        emptyText={emptyText}
+        display={tagDisplay}
+        size={size}
+        right={right}
+        text={option?.label ?? value ?? emptyText}
+      />
+    );
+    if (!canEdit) {
+      return (
+        <span className={classes.tagRead}>
+          <VisuallyHidden component="span">{`${label}: `}</VisuallyHidden>
+          {tag(selected)}
+        </span>
+      );
+    }
+    return (
+      <span className={classes.tagField} data-error={error ? true : undefined}>
+        <Combobox
+          store={combobox}
+          readOnly={pending}
+          width={220}
+          position="bottom-start"
+          offset={6}
+          classNames={{ dropdown: classes.dropdown }}
+          onOptionSubmit={(next) => {
+            combobox.closeDropdown();
+            if (next !== value) onChange(next);
+          }}
+        >
+          <Combobox.Target targetType="button">
+            <button
+              type="button"
+              className={`${classes.tagButton} ${FOCUS_CLASS}`}
+              aria-label={`${label}: ${valueText}. Change ${lowerFirst(label)}`}
+              aria-busy={pending || undefined}
+              aria-describedby={error ? errorId : undefined}
+              onClick={() => {
+                if (!pending) combobox.toggleDropdown();
+              }}
+            >
+              {tag(selected, pending ? <LoaderBox /> : chevron)}
+            </button>
+          </Combobox.Target>
+          <Combobox.Dropdown>
+            <Combobox.Options aria-label={label} mah={MAX_LIST_HEIGHT} className={classes.options}>
+              {data.map((option) => (
+                <Combobox.Option
+                  key={option.value}
+                  value={option.value}
+                  active={option.value === value}
+                >
+                  <span className={classes.option}>
+                    {tagDisplay === 'dot' ? (
+                      <span className={classes.dotOption}>
+                        <span className={classes.dotBox} aria-hidden="true">
+                          <span
+                            className={classes.dot}
+                            style={{
+                              background: `var(--mantine-color-${option.color ?? 'gray'}-filled)`,
+                            }}
+                          />
+                        </span>
+                        <Text component="span" size="sm">
+                          {option.label}
+                        </Text>
+                      </span>
+                    ) : option.priorityLevel ? (
+                      <PriorityLabel level={option.priorityLevel} label={option.label} />
+                    ) : (
+                      <Text component="span" size="sm">
+                        {option.label}
+                      </Text>
+                    )}
+                    {option.value === value ? <Check /> : null}
+                  </span>
+                </Combobox.Option>
+              ))}
+            </Combobox.Options>
+          </Combobox.Dropdown>
+        </Combobox>
+        {error ? (
+          <Text id={errorId} size="xs" c="var(--mantine-color-error)" className={classes.tagError}>
+            {error}
+          </Text>
+        ) : null}
+      </span>
+    );
+  }
 
   if (variant === 'badge') {
     const badge = (
@@ -107,10 +375,11 @@ export function InlineSelect({
       );
     }
     return (
-      <span className={classes.badgeField}>
+      <span className={classes.tagField} data-error={error ? true : undefined}>
         <Combobox
           store={combobox}
           readOnly={pending}
+          classNames={{ dropdown: classes.dropdown }}
           onOptionSubmit={(next) => {
             combobox.closeDropdown();
             if (next !== value) onChange(next);
@@ -131,7 +400,7 @@ export function InlineSelect({
             </button>
           </Combobox.Target>
           <Combobox.Dropdown>
-            <Combobox.Options aria-label={label}>
+            <Combobox.Options aria-label={label} mah={MAX_LIST_HEIGHT} className={classes.options}>
               {data.map((option) => (
                 <Combobox.Option
                   key={option.value}
@@ -147,12 +416,7 @@ export function InlineSelect({
           </Combobox.Dropdown>
         </Combobox>
         {error ? (
-          <Text
-            id={errorId}
-            size="xs"
-            c="var(--mantine-color-error)"
-            className={classes.badgeError}
-          >
+          <Text id={errorId} size="xs" c="var(--mantine-color-error)" className={classes.tagError}>
             {error}
           </Text>
         ) : null}
@@ -187,6 +451,9 @@ export function InlineSelect({
       placeholder={emptyText}
       allowDeselect={false}
       clearable={clearable}
+      searchable={searchable}
+      nothingFoundMessage={searchable ? 'No results' : undefined}
+      maxDropdownHeight={MAX_LIST_HEIGHT}
       clearButtonProps={{ 'aria-label': `Clear ${lowerFirst(label)}` }}
       readOnly={pending}
       aria-busy={pending || undefined}
@@ -200,5 +467,74 @@ export function InlineSelect({
         onChange(next);
       }}
     />
+  );
+}
+
+const chevron = <IconChevronDown size={ICON_XS} stroke={ICON_STROKE} aria-hidden="true" />;
+
+function Check() {
+  return (
+    <IconCheck size={ICON_XS} stroke={ICON_STROKE} className={classes.check} aria-hidden="true" />
+  );
+}
+
+/** The save loader: a 10 px ring in the center of the 14 px box of the chevron. */
+function LoaderBox() {
+  return (
+    <span className={classes.loaderBox}>
+      <Loader size={10} color="var(--mantine-color-text)" />
+    </span>
+  );
+}
+
+/** The empty avatar of a `null` value: a dashed ring with a person icon. */
+function EmptyAvatar() {
+  return (
+    <span className={classes.emptyAvatar} aria-hidden="true">
+      <IconUser size={ICON_XS + 2} stroke={ICON_STROKE} />
+    </span>
+  );
+}
+
+interface TagProps {
+  option: InlineSelectOption | undefined;
+  empty: boolean;
+  emptyText: string;
+  display: 'dot' | 'priority';
+  size: InlineSelectBadgeSize;
+  right?: ReactNode;
+  text: string;
+}
+
+/** The read view of a header tag: a `StatusDot` or a priority tag. Both have one box. */
+function Tag({ option, empty, emptyText, display, size, right, text }: TagProps) {
+  if (empty) {
+    return (
+      <span className={classes.tagBox} data-size={size}>
+        <Text component="span" size="sm" c="dimmed">
+          {emptyText}
+        </Text>
+        {right}
+      </span>
+    );
+  }
+  if (display === 'dot') {
+    return (
+      <StatusDot color={option?.color ?? 'gray'} size={size} rightSection={right}>
+        {text}
+      </StatusDot>
+    );
+  }
+  return (
+    <span className={classes.tagBox} data-size={size}>
+      {option?.priorityLevel ? (
+        <PriorityLabel level={option.priorityLevel} label={text} />
+      ) : (
+        <Text component="span" size="sm">
+          {text}
+        </Text>
+      )}
+      {right}
+    </span>
   );
 }

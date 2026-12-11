@@ -22,30 +22,39 @@ export interface PageHeaderProps {
 }
 
 /**
- * Page title with an optional breadcrumb, badges, description, and actions slot. Put the ID prefix
- * of a record in the title, for example "#1042 Printer is offline".
+ * Page title with an optional breadcrumb, badges, description, and actions slot. The title and the
+ * actions are on one row. The badges are on a row of their own below the title, and the error text
+ * of a failed badge is a line below all badges. Put the ID prefix of a record in the title, for
+ * example "#1042 Printer is offline".
  */
 export function PageHeader({ title, description, actions, breadcrumbs, badges }: PageHeaderProps) {
-  const heading = <Title order={1}>{title}</Title>;
   return (
     <Stack gap={4} mb="lg">
       {breadcrumbs ? <nav aria-label="Breadcrumb">{breadcrumbs}</nav> : null}
-      <Group justify="space-between" align="flex-start" wrap="wrap" className={classes.titleRow}>
-        <Stack gap={4}>
-          {badges ? (
-            <Group gap="sm" wrap="wrap" align="center">
-              {heading}
-              <InlineSelectBadgeSizeContext.Provider value="lg">
-                {badges}
-              </InlineSelectBadgeSizeContext.Provider>
-            </Group>
-          ) : (
-            heading
-          )}
-          {description ? <Text c="dimmed">{description}</Text> : null}
-        </Stack>
-        {actions ? <Group>{actions}</Group> : null}
+      <Group
+        justify="space-between"
+        align="flex-start"
+        wrap="nowrap"
+        gap="md"
+        className={classes.titleRow}
+      >
+        <Title order={1} style={{ flex: '1 1 auto', minWidth: 0 }}>
+          {title}
+        </Title>
+        {actions ? (
+          <Group gap="sm" wrap="nowrap" style={{ flexShrink: 0 }}>
+            {actions}
+          </Group>
+        ) : null}
       </Group>
+      {badges ? (
+        <div className={classes.tagRow}>
+          <InlineSelectBadgeSizeContext.Provider value="lg">
+            {badges}
+          </InlineSelectBadgeSizeContext.Provider>
+        </div>
+      ) : null}
+      {description ? <Text c="dimmed">{description}</Text> : null}
     </Stack>
   );
 }
